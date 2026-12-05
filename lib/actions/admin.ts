@@ -10,7 +10,8 @@ import {
   type UploadOutcome,
   updateBankSettings,
 } from "@/lib/data/admin";
-import { getQuestionAdmin, questionEditSchema, updateQuestionAdmin } from "@/lib/data/admin-queries";
+import { questionEditProblem, questionEditSchema } from "@/lib/admin/question-schema";
+import { createQuestionAdmin, getBankAdmin, updateQuestionAdmin } from "@/lib/data/admin-queries";
 import { importMetaSchema } from "@/lib/import/schema";
 import { type ImportError, validateImport } from "@/lib/import/validate";
 import { bankImageKey } from "@/lib/storage";
@@ -158,37 +159,58 @@ export async function saveBankSettings(_prev: SettingsState, formData: FormData)
   return { ok: true, message: res.warning ?? "تم الحفظ." };
 }
 
+const id = z.string().min(1).max(64);
+
 export async function saveQuestion(
   questionId: unknown,
   edit: unknown,
 ): Promise<{ ok: boolean; error?: string }> {
   if (!(await isAdmin())) return FORBIDDEN;
-  const id = z.string().min(1).max(64).safeParse(questionId);
+  const qid = id.safeParse(questionId);
   const parsed = questionEditSchema.safeParse(edit);
-  if (!id.success || !parsed.success) return { ok: false, error: "بيانات غير صالحة" };
-  const ok = await updateQuestionAdmin(id.data, parsed.data);
-  revalidatePath(`/admin/questions/${id.data}`);
+  if (!qid.success || !parsed.success)
+    return { ok: false, error: questionEditProblem(edit) ?? "بيانات غير صالحة" };
+  const ok = await updateQuestionAdmin(qid.data, parsed.data);
+  revalidatePath(`/admin/questions/${qid.data}`);
   return ok ? { ok } : { ok: false, error: "تعذّر الحفظ (صورة أو موضوع غير صالح)" };
+}
+
+/** Adds a question written by the admin to a bank (next free number). */
+export async function createQuestion(
+  bankId: unknown,
+  edit: unknown,
+): Promise<{ ok: true; questionId: string; number: number } | { ok: false; error: string }> {
+  if (!(await isAdmin())) return FORBIDDEN;
+  const bid = id.safeParse(bankId);
+  const parsed = questionEditSchema.safeParse(edit);
+  if (!bid.success || !parsed.success)
+    return { ok: false, error: questionEditProblem(edit) ?? "بيانات غير صالحة" };
+  const created = await createQuestionAdmin(bid.data, parsed.data);
+  if (!created) return { ok: false, error: "تعذّرت الإضافة (بنك أو موضوع أو صورة غير صالحة)" };
+  revalidatePath(`/admin/banks/${bid.data}`);
+  return { ok: true, questionId: created.id, number: created.number };
 }
 
 const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as const;
 
-/** Uploads a replacement image for one question; returns its key (saved with the question). */
+/**
+ * Uploads an image for a question of a bank (new or existing); returns its key,
+ * which is saved with the question. The bank's licence decides where it is stored.
+ */
 export async function uploadQuestionImage(
   formData: FormData,
 ): Promise<{ ok: true; key: string } | { ok: false; error: string }> {
   if (!(await isAdmin())) return FORBIDDEN;
-  const questionId = z.string().min(1).max(64).safeParse(formData.get("questionId"));
+  const bankId = id.safeParse(formData.get("bankId"));
   const file = formData.get("file");
-  if (!questionId.success || !(file instanceof File)) return { ok: false, error: "بيانات غير صالحة" };
-  const question = await getQuestionAdmin(questionId.data);
-  if (!question) return { ok: false, error: "السؤال غير موجود" };
+  if (!bankId.success || !(file instanceof File)) return { ok: false, error: "بيانات غير صالحة" };
+  if (!(await getBankAdmin(bankId.data))) return { ok: false, error: "البنك غير موجود" };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = sniffImageType(bytes);
   if (!type) return { ok: false, error: "ليست صورة PNG أو JPEG أو WebP" };
-  const name = `edit-${question.number}-${randomUUID().slice(0, 8)}.${EXT[type]}`;
-  const key = bankImageKey(question.bankId, name);
-  const res = await storeBankImages(question.bankId, [{ name, bytes }], new Set([key]));
+  const name = `edit-${randomUUID()}.${EXT[type]}`;
+  const key = bankImageKey(bankId.data, name);
+  const res = await storeBankImages(bankId.data, [{ name, bytes }], new Set([key]));
   return res.stored.length
     ? { ok: true, key }
     : { ok: false, error: res.rejected[0]?.reason ?? "تعذّر الرفع" };

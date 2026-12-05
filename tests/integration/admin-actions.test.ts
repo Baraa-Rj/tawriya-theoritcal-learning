@@ -37,6 +37,7 @@ describe("admin Server Functions", () => {
     expect(await actions.saveQuestion("x", {})).toMatchObject({ ok: false });
     expect(await actions.uploadBankImages(new FormData())).toMatchObject({ ok: false });
     expect(await actions.uploadQuestionImage(new FormData())).toMatchObject({ ok: false });
+    expect(await actions.createQuestion("x", {})).toEqual({ ok: false, error: "غير مسموح" });
     expect(await getDb().questionBank.count()).toBe(0);
   });
 
@@ -79,6 +80,44 @@ describe("admin Server Functions", () => {
     expect(await getDb().questionBank.findUniqueOrThrow({ where: { id: bankId } })).toMatchObject({
       licenseStatus: "permitted",
       isActive: true,
+    });
+  });
+
+  it("adds a question to a bank and uploads its image by bank", async () => {
+    asAdmin();
+    const created = await actions.createImportedBank(fileText, meta);
+    if (!created.ok) throw new Error(created.error);
+    const topic = await getDb().topic.findFirstOrThrow({ where: { bankId: created.bankId } });
+    const edit = {
+      text: "سؤال تجريبي ٢",
+      options: ["خيار ١", "خيار ٢", "خيار ٣", "خيار ٤"],
+      correctIndex: -1,
+      answerVerified: false,
+      officialExplanation: null,
+      topicId: topic.id,
+      images: [],
+      optionImages: null,
+    };
+    expect(await actions.createQuestion(created.bankId, edit)).toEqual({
+      ok: false,
+      error: "اختر الإجابة الصحيحة",
+    });
+    expect(await actions.createQuestion("missing", { ...edit, correctIndex: 1 })).toMatchObject({
+      ok: false,
+    });
+    expect(await actions.createQuestion(created.bankId, { ...edit, correctIndex: 1 })).toMatchObject({
+      ok: true,
+      number: 2,
+    });
+
+    const fd = new FormData();
+    fd.set("bankId", "missing");
+    fd.set("file", new File([new Uint8Array([1, 2, 3])], "x.png"));
+    expect(await actions.uploadQuestionImage(fd)).toEqual({ ok: false, error: "البنك غير موجود" });
+    fd.set("bankId", created.bankId);
+    expect(await actions.uploadQuestionImage(fd)).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("ليست صورة"),
     });
   });
 });

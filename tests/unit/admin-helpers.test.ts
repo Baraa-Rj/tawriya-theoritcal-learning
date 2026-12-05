@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { batchFiles } from "@/lib/admin/batch";
+import { blankQuestion, questionEditProblem } from "@/lib/admin/question-schema";
 import { MAX_IMAGE_BYTES, sniffImageType } from "@/lib/storage/sniff";
 import { fakeSignPng } from "@/prisma/fake-images";
 
@@ -22,5 +23,27 @@ describe("sniffImageType", () => {
     expect(sniffImageType(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
     expect(sniffImageType(new Uint8Array())).toBeNull();
     expect(MAX_IMAGE_BYTES).toBe(2 * 1024 * 1024);
+  });
+});
+
+describe("question form schema", () => {
+  const filled = {
+    ...blankQuestion("t1"),
+    text: "سؤال تجريبي ١",
+    options: ["خيار ١", "خيار ٢", "خيار ٣", "خيار ٤"],
+    correctIndex: 2,
+  };
+
+  it("starts blank with no answer chosen", () => {
+    expect(blankQuestion("t1")).toMatchObject({ topicId: "t1", correctIndex: -1, answerVerified: false });
+  });
+
+  it("explains the first problem in Arabic", () => {
+    expect(questionEditProblem(blankQuestion("t1"))).toBe("اكتب نص السؤال");
+    expect(questionEditProblem({ ...filled, options: ["أ", "", "ج", "د"] })).toBe("اكتب نص الخيارات الأربعة");
+    expect(questionEditProblem({ ...filled, correctIndex: -1 })).toBe("اختر الإجابة الصحيحة");
+    expect(questionEditProblem({ ...filled, topicId: "" })).toBe("اختر الموضوع");
+    expect(questionEditProblem(null)).toBeTruthy();
+    expect(questionEditProblem(filled)).toBeNull();
   });
 });

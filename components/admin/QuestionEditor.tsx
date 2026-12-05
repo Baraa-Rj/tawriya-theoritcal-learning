@@ -1,24 +1,33 @@
 "use client";
 
+import Link from "next/link";
+import type { QuestionEdit } from "@/lib/admin/question-schema";
 import { useQuestionEditor } from "@/lib/admin/use-question-editor";
-import type { QuestionEdit } from "@/lib/data/admin-queries";
 import { AdminImage } from "./AdminImage";
 import { OptionEditor } from "./OptionEditor";
 
 const field = "w-full rounded-md border border-line bg-surface p-2";
 
 interface Props {
-  questionId: string;
+  bankId: string;
+  /** Omit to add new questions to the bank. */
+  questionId?: string;
   initial: QuestionEdit;
   topics: { id: string; nameAr: string }[];
   inferredKey: boolean;
 }
 
-export function QuestionEditor({ questionId, initial, topics, inferredKey }: Props) {
-  const ed = useQuestionEditor(questionId, initial);
+export function QuestionEditor({ bankId, questionId, initial, topics, inferredKey }: Props) {
+  const ed = useQuestionEditor({ bankId, questionId }, initial);
   const e = ed.edit;
+  const creating = !questionId;
   return (
-    <form onSubmit={(ev) => (ev.preventDefault(), void ed.save())} className="space-y-4">
+    <form
+      key={ed.formKey}
+      onSubmit={(ev) => (ev.preventDefault(), void ed.save())}
+      noValidate
+      className="space-y-4"
+    >
       <label className="block space-y-1">
         <span className="font-bold">نص السؤال</span>
         <textarea
@@ -98,6 +107,14 @@ export function QuestionEditor({ questionId, initial, topics, inferredKey }: Pro
           className={`rounded-md px-3 py-2 ${ed.status.kind === "error" ? "bg-bad-soft text-bad" : "bg-ok-soft text-ok"}`}
         >
           {ed.status.text}
+          {ed.status.kind === "ok" && ed.status.link ? (
+            <>
+              {" "}
+              <Link href={ed.status.link.href} className="underline">
+                {ed.status.link.label}
+              </Link>
+            </>
+          ) : null}
         </p>
       ) : null}
       <button
@@ -105,7 +122,7 @@ export function QuestionEditor({ questionId, initial, topics, inferredKey }: Pro
         disabled={ed.busy}
         className="rounded-md bg-brand px-4 py-2 font-bold text-white disabled:opacity-60"
       >
-        {ed.busy ? "جارٍ الحفظ…" : "حفظ السؤال"}
+        {ed.busy ? "جارٍ الحفظ…" : creating ? "إضافة السؤال" : "حفظ السؤال"}
       </button>
     </form>
   );
