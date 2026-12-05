@@ -5,8 +5,8 @@
   "description": "Personal offline study app for the Palestinian driving theory exam (private licence).",
   "scripts": {
     "extract": "python3 scripts/extract_questions.py data/private.pdf build/questions.raw.json && python3 scripts/extract_images.py data/private.pdf build/questions.raw.json build/questions.json build/img",
-    "build": "npm run extract && python3 scripts/build.py build/questions.json build/img dist/tawriya.html",
-    "test": "node --test",
-    "e2e": "python3 tests/e2e_check.py"
+    "build": "npm run extract && python3 legacy/scripts/build.py build/questions.json build/img dist/tawriya.html",
+    "test": "node --test legacy/tests/",
+    "e2e": "python3 legacy/tests/e2e_check.py"
   }
 }
