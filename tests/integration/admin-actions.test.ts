@@ -6,6 +6,11 @@ import { resetDb } from "./helpers";
 const session = vi.hoisted(() => ({ user: null as CurrentUser | null }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`redirect:${url}`);
+  },
+}));
 
 const actions = await import("@/lib/actions/admin");
 
@@ -38,6 +43,7 @@ describe("admin Server Functions", () => {
     expect(await actions.uploadBankImages(new FormData())).toMatchObject({ ok: false });
     expect(await actions.uploadQuestionImage(new FormData())).toMatchObject({ ok: false });
     expect(await actions.createQuestion("x", {})).toEqual({ ok: false, error: "غير مسموح" });
+    expect(await actions.createBank({}, new FormData())).toEqual({ error: "غير مسموح" });
     expect(await getDb().questionBank.count()).toBe(0);
   });
 
@@ -119,5 +125,17 @@ describe("admin Server Functions", () => {
       ok: false,
       error: expect.stringContaining("ليست صورة"),
     });
+  });
+
+  it("creates an empty bank and opens it", async () => {
+    asAdmin();
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ ...meta, permissionNote: "", topics: "" })) fd.set(k, v);
+    expect((await actions.createBank({}, fd)).error).toContain("موضوعاً واحداً");
+    fd.set("topics", "موضوع ١\nموضوع ٢");
+    await expect(actions.createBank({}, fd)).rejects.toThrow(/^redirect:\/admin\/banks\//);
+    const bank = await getDb().questionBank.findFirstOrThrow({ include: { topics: true } });
+    expect(bank).toMatchObject({ licenseStatus: "unverified", isActive: false });
+    expect(bank.topics).toHaveLength(2);
   });
 });

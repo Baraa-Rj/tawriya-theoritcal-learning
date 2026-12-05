@@ -123,3 +123,39 @@ test("admin imports a fake bank, verifies an answer and publishes it", async ({ 
   await page.goto("/practice");
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 });
+
+test("admin creates an empty bank and adds a question to it", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "admin flow runs once, on desktop");
+  test.setTimeout(60_000);
+  const email = uniqueEmail("admin-bank");
+  const title = `بنك فارغ تجريبي ${Date.now()}`;
+  await signInWithMagicLink(page, email);
+  execFileSync("npx", ["tsx", "scripts/grant-admin.ts", email], { stdio: "pipe" });
+
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "بنك جديد" }).click();
+  await page.getByLabel("عنوان البنك", { exact: true }).fill(title);
+  await page.getByLabel("المصدر", { exact: true }).fill("بيانات اختبار");
+  await page.getByRole("button", { name: "إنشاء البنك" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "موضوعاً واحداً" })).toBeVisible();
+  await expect(page.getByLabel("عنوان البنك", { exact: true })).toHaveValue(title);
+  await page.getByLabel(/المواضيع/).fill("موضوع تجريبي أ\nموضوع تجريبي ب");
+  await page.getByRole("button", { name: "إنشاء البنك" }).click();
+
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.getByText("مخفي عن العموم")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "الأسئلة (0)" })).toBeVisible();
+  await page.getByRole("link", { name: "إضافة سؤال" }).click();
+  await expect(page.getByRole("heading", { name: "إضافة سؤال" })).toBeVisible();
+  await page.getByRole("combobox").selectOption({ label: "موضوع تجريبي ب" });
+  await page.getByLabel("نص السؤال").fill("سؤال تجريبي ١");
+  for (const [i, letter] of ["أ", "ب", "ج", "د"].entries()) {
+    await page.getByLabel(`نص الخيار ${letter}`).fill(`خيار ${i + 1}`);
+  }
+  await page.getByLabel("الخيار ب هو الإجابة الصحيحة").check();
+  await page.getByRole("button", { name: "إضافة السؤال" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "أُضيف السؤال رقم 1" })).toBeVisible();
+  await page.getByRole("link", { name: `← ${title}` }).click();
+  await expect(page.getByRole("heading", { name: "الأسئلة (1)" })).toBeVisible();
+  await expect(page.getByText("موضوع تجريبي ب")).toBeVisible();
+});

@@ -20,6 +20,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <Link href="/admin/import" className="font-bold hover:text-brand">
           استيراد بنك
         </Link>
+        <Link href="/admin/banks/new" className="font-bold hover:text-brand">
+          بنك جديد
+        </Link>
       </nav>
       {children}
     </div>

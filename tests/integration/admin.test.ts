@@ -143,6 +143,32 @@ describe("updateBankSettings: images follow the licence", () => {
   });
 });
 
+describe("createEmptyBank", () => {
+  it("creates a hidden bank with ordered topics and no questions", async () => {
+    const id = await admin.createEmptyBank({ ...meta, answerKeyMethod: "explicit", permissionNote: "" }, [
+      "موضوع ١",
+      "موضوع ٢",
+    ]);
+    const bank = await getDb().questionBank.findUniqueOrThrow({
+      where: { id },
+      include: { topics: { orderBy: { order: "asc" } }, _count: { select: { questions: true } } },
+    });
+    expect(bank).toMatchObject({
+      licenseStatus: "unverified",
+      isActive: false,
+      imageStorage: "local",
+      answerKeyMethod: "explicit",
+      _count: { questions: 0 },
+    });
+    expect(bank.topics.map((t) => [t.slug, t.nameAr, t.order])).toEqual([
+      ["topic-1", "موضوع ١", 1],
+      ["topic-2", "موضوع ٢", 2],
+    ]);
+    // Same category as the imported bank: reused, not duplicated.
+    expect(await getDb().licenseCategory.count()).toBe(1);
+  });
+});
+
 describe("question editing and admin lists", () => {
   it("updates text, key and search text; rejects foreign images and topics", async () => {
     const q = await getDb().question.findFirstOrThrow({ where: { bankId, number: 2 } });
