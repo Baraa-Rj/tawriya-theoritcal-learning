@@ -37,9 +37,10 @@ describe("fake seed", () => {
     expect((await listPublicSigns(bankId)).map((s) => s.code)).toEqual([...FAKE_SIGN_CODES]);
   });
 
-  it("writes the fake sign images to storage", async () => {
+  it("writes the fake sign images to storage under the bank's prefix", async () => {
+    const bank = await getDb().questionBank.findFirstOrThrow();
     for (const code of FAKE_SIGN_CODES) {
-      const obj = await storage.get(fakeSignKey(code));
+      const obj = await storage.get(fakeSignKey(bank.id, code));
       expect(obj?.contentType).toBe("image/png");
     }
   });

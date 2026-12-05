@@ -10,6 +10,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  images: {
+    // Only our gated image route may be optimised; no remote images.
+    localPatterns: [{ pathname: "/api/images/**", search: "" }],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -6,6 +6,8 @@ import {
   getPublicAnswerKeys,
   getPublicBank,
   getPublicQuestion,
+  getPublicTopic,
+  isPublicBankId,
   listPublicBanks,
   listPublicCategories,
   listPublicQuestions,
@@ -108,6 +110,18 @@ describe("licence gate: public data layer", () => {
     expect(hiddenBank).toBeDefined();
     await db.questionBank.update({ where: { id: hiddenBank?.bankId }, data: { categoryId: lonely.id } });
     expect((await listPublicCategories()).map((c) => c.slug)).toEqual(["private"]);
+  });
+
+  it("isPublicBankId and getPublicTopic follow the gate", async () => {
+    for (const bank of pub()) {
+      expect(await isPublicBankId(bank.bankId)).toBe(true);
+      expect(await getPublicTopic(bank.bankId, bank.topicId)).not.toBeNull();
+    }
+    for (const bank of hidden()) {
+      expect(await isPublicBankId(bank.bankId)).toBe(false);
+      expect(await getPublicTopic(bank.bankId, bank.topicId)).toBeNull();
+    }
+    expect(await isPublicBankId("does-not-exist")).toBe(false);
   });
 
   it("public questions never carry the correct answer or explanation", async () => {

@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { bankIdFromKey } from "@/lib/storage";
 import { assertValidKey, contentTypeForKey } from "@/lib/storage/keys";
 import { LocalStorage } from "@/lib/storage/local";
 import { storageKindFor } from "@/lib/storage/policy";
@@ -16,6 +17,14 @@ describe("storageKindFor", () => {
     expect(storageKindFor("permitted", { blobConfigured: true })).toBe("blob");
     expect(storageKindFor("official_public", { blobConfigured: true })).toBe("blob");
     expect(storageKindFor("permitted", { blobConfigured: false })).toBe("local");
+  });
+});
+
+describe("bankIdFromKey", () => {
+  it("reads the bank id from bank-namespaced keys only", () => {
+    expect(bankIdFromKey("banks/abc123/signs/9001.png")).toBe("abc123");
+    expect(bankIdFromKey("seed/signs/9001.png")).toBeNull();
+    expect(bankIdFromKey("banks/abc123")).toBeNull();
   });
 });
 

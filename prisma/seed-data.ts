@@ -13,16 +13,12 @@ export const FAKE_TOPIC_COUNT = 4;
 export const FAKE_SIGN_CODES = ["9001", "9002", "9003", "9004", "9005"] as const;
 
 const SHAPES: FakeShape[] = ["circle", "triangle", "square", "diamond", "ring"];
-const LETTERS = ["أ", "ب", "ج", "د"] as const;
 
-export const fakeSignKey = (code: string) => `seed/signs/${code}.png`;
+/** Image keys are namespaced by bank so the image route can apply the licence gate. */
+export const fakeSignKey = (bankId: string, code: string) => `banks/${bankId}/signs/${code}.png`;
 
 export async function seedFakeData(db: PrismaClient, storage: StorageAdapter): Promise<{ bankId: string }> {
-  for (const [i, code] of FAKE_SIGN_CODES.entries()) {
-    await storage.put(fakeSignKey(code), fakeSignPng(SHAPES[i % SHAPES.length] ?? "circle"), "image/png");
-  }
-
-  return db.$transaction(async (tx) => {
+  const { bankId } = await db.$transaction(async (tx) => {
     const category = await tx.licenseCategory.upsert({
       where: { slug: "private" },
       update: {},
@@ -69,11 +65,11 @@ export async function seedFakeData(db: PrismaClient, storage: StorageAdapter): P
           topicId: topic.id,
           number: n,
           text: `سؤال تجريبي ${ar(n)}: نص مزيّف لأغراض التطوير فقط.`,
-          options: LETTERS.map((l) => `خيار تجريبي ${l}`),
+          options: [1, 2, 3, 4].map((k) => `نص خيار تجريبي ${ar(k)}`),
           correctIndex: (n * 3) % 4,
           // Questions 1-5 show one fake sign each; question 6 uses fake signs as option images.
-          images: n <= 5 && signCode ? [fakeSignKey(signCode)] : [],
-          optionImages: n === 6 ? FAKE_SIGN_CODES.slice(0, 4).map(fakeSignKey) : undefined,
+          images: n <= 5 && signCode ? [fakeSignKey(bank.id, signCode)] : [],
+          optionImages: n === 6 ? FAKE_SIGN_CODES.slice(0, 4).map((c) => fakeSignKey(bank.id, c)) : undefined,
           answerVerified: true,
           officialExplanation: n % 4 === 0 ? `شرح تجريبي للسؤال ${ar(n)}: نص مزيّف.` : null,
         };
@@ -84,11 +80,20 @@ export async function seedFakeData(db: PrismaClient, storage: StorageAdapter): P
       data: FAKE_SIGN_CODES.map((code, i) => ({
         bankId: bank.id,
         code,
-        imageKey: fakeSignKey(code),
+        imageKey: fakeSignKey(bank.id, code),
         meaningAr: `إشارة تجريبية ${ar(i + 1)}`,
       })),
     });
 
     return { bankId: bank.id };
   });
+
+  for (const [i, code] of FAKE_SIGN_CODES.entries()) {
+    await storage.put(
+      fakeSignKey(bankId, code),
+      fakeSignPng(SHAPES[i % SHAPES.length] ?? "circle"),
+      "image/png",
+    );
+  }
+  return { bankId };
 }
