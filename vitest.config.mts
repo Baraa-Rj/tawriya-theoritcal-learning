@@ -13,6 +13,12 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    coverage: {
+      provider: "v8",
+      // The domain layer is pure logic and must stay fully tested.
+      include: ["lib/domain/**"],
+      thresholds: { 100: true },
+    },
     projects: [
       {
         extends: true,

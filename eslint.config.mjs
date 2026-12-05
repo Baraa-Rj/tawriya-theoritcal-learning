@@ -57,6 +57,32 @@ export default defineConfig([
     },
   },
   {
+    // lib/domain is pure: no I/O, no framework, randomness and time are injected.
+    files: ["lib/domain/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/lib/*", "!@/lib/domain", "!@/lib/domain/*", "@/generated/*", "@prisma/*", "pg"],
+              message: "lib/domain must stay pure: no data, storage or framework imports.",
+            },
+            {
+              group: ["node:*", "fs", "path", "next", "next/*", "react", "react-dom"],
+              message: "lib/domain must stay pure.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-properties": [
+        "error",
+        { object: "Math", property: "random", message: "Inject an Rng (lib/domain/rng.ts) instead." },
+        { object: "Date", property: "now", message: "Pass the current time in as an argument." },
+      ],
+    },
+  },
+  {
     // Keep components small: business logic belongs in lib/.
     files: ["app/**/*.tsx", "components/**/*.tsx"],
     rules: {
@@ -73,6 +99,7 @@ export default defineConfig([
     "legacy/**",
     "playwright-report/**",
     "test-results/**",
+    "coverage/**",
     "next-env.d.ts",
   ]),
 ]);
