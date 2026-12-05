@@ -3,6 +3,7 @@ data/
 build/
 dist/
 *.pdf
+*.bundle
 
 # Tooling
 node_modules/
@@ -10,3 +11,6 @@ __pycache__/
 *.pyc
 .DS_Store
 .env*
+
+# Local Claude Code settings
+.claude/settings.local.json*
