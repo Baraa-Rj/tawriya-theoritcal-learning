@@ -16,6 +16,8 @@ env:
   # Throwaway CI database credentials (service container only).
   DATABASE_URL: postgresql://tawriya:tawriya@localhost:5432/tawriya
   TEST_DATABASE_URL: postgresql://tawriya:tawriya@localhost:5432/tawriya_test
+  # Throwaway secret for CI only (sessions in the test database).
+  AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
 
 jobs:
   check:

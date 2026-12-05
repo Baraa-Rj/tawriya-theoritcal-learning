@@ -14,6 +14,7 @@ interface Props {
   pending: boolean;
   inferredKey: boolean;
   note: string;
+  savedTo: "guest" | "account";
   onAnswer: (position: number) => void;
   onNote: (text: string) => void;
   onNext: () => void;
@@ -27,7 +28,8 @@ function optionState(original: number, answered: AnsweredItem | undefined): Opti
 }
 
 export function QuestionView(props: Props) {
-  const { item, position, total, answered, pending, inferredKey, note, onAnswer, onNote, onNext } = props;
+  const { item, position, total, answered, pending, inferredKey, note, savedTo, onAnswer, onNote, onNext } =
+    props;
   const { question, order } = item;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -77,7 +79,7 @@ export function QuestionView(props: Props) {
             correctText={question.options[answered.result.correctIndex as 0 | 1 | 2 | 3]}
             inferredKey={inferredKey}
           />
-          <NoteBox value={note} onChange={onNote} />
+          <NoteBox value={note} onChange={onNote} savedTo={savedTo} />
           <button
             ref={nextRef}
             type="button"
