@@ -1,0 +1,12 @@
+# Third-party exam content and anything derived from it: never commit
+data/
+build/
+dist/
+*.pdf
+
+# Tooling
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+.env*
