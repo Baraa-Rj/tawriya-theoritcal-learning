@@ -1,12 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { type FormEvent, startTransition, useActionState } from "react";
 import { type SignInState, signInWithEmail } from "@/lib/actions/auth";
 
 export function EmailSignInForm({ callbackUrl }: { callbackUrl: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(signInWithEmail, {});
+  // Not the form `action` prop: that resets the form, clearing the email after an error.
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => action(data));
+  };
   return (
-    <form action={action} className="space-y-3" noValidate>
+    <form onSubmit={submit} className="space-y-3" noValidate>
       <input type="hidden" name="callbackUrl" value={callbackUrl} />
       <div className="space-y-1">
         <label htmlFor="email" className="font-bold">
