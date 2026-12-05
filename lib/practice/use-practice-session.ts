@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type CheckAnswerResult, checkPracticeAnswer } from "@/lib/actions/practice";
 import type { PublicQuestion } from "@/lib/data/types";
 import { presentQuestion } from "@/lib/domain/exam";
 import { pickPracticeRound } from "@/lib/domain/practice";
-import { recordAnswer } from "@/lib/domain/progress";
 import { makeRng } from "@/lib/domain/rng";
-import { loadGuestData, saveGuestData } from "@/lib/guest/store";
+import { type AccountSnapshot, accountStore, guestStore, type ProgressStore } from "./progress-store";
 
 export type CheckedAnswer = Extract<CheckAnswerResult, { ok: true }>;
 export interface RoundItem {
@@ -24,18 +23,25 @@ function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] ?? Date.now();
 }
 
-function newRound(questions: readonly PublicQuestion[]): RoundItem[] {
+const NOTE_SAVE_DELAY_MS = 500;
+
+function newRound(questions: readonly PublicQuestion[], store: ProgressStore): RoundItem[] {
   const rng = makeRng(randomSeed());
-  const picked = pickPracticeRound(questions, loadGuestData().progress, rng);
+  const picked = pickPracticeRound(questions, store.progress(), rng);
   return picked.map((q) => ({ question: q, order: presentQuestion(q, rng).order }));
 }
 
-/** Client-only (reads localStorage on first render): load it with ssr: false. */
-export function usePracticeSession(questions: readonly PublicQuestion[]) {
-  const [round, setRound] = useState<RoundItem[]>(() => newRound(questions));
+/**
+ * Client-only (reads localStorage on first render): load it with ssr: false.
+ * `account` is the signed-in learner's progress; without it, progress stays on this device.
+ */
+export function usePracticeSession(questions: readonly PublicQuestion[], account: AccountSnapshot | null) {
+  const [store] = useState<ProgressStore>(() => (account ? accountStore(account) : guestStore()));
+  const [round, setRound] = useState<RoundItem[]>(() => newRound(questions, store));
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, AnsweredItem>>({});
-  const [notes, setNotes] = useState<Record<string, string>>(() => loadGuestData().notes);
+  const [notes, setNotes] = useState<Record<string, string>>(() => store.notes());
+  const noteTimers = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; text: string }>());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [storageOk, setStorageOk] = useState(true);
@@ -53,44 +59,65 @@ export function usePracticeSession(questions: readonly PublicQuestion[]) {
       try {
         const result = await checkPracticeAnswer({ questionId: current.question.id, chosenIndex: chosen });
         if (!result.ok) {
-          setError("تعذّر التحقق من الإجابة. حاول مرة أخرى.");
+          setError(
+            result.error === "rate_limited"
+              ? "أجبت عن أسئلة كثيرة بسرعة. انتظر دقيقة ثم حاول مرة أخرى."
+              : "تعذّر التحقق من الإجابة. حاول مرة أخرى.",
+          );
           return;
         }
         setAnswers((prev) => ({ ...prev, [current.question.id]: { chosen, result } }));
-        const data = loadGuestData();
-        data.progress[current.question.id] = recordAnswer(
-          data.progress[current.question.id],
-          result.isCorrect,
-          Date.now(),
-        );
-        setStorageOk(saveGuestData(data));
+        setStorageOk(store.recordAnswer(current.question.id, result.isCorrect));
       } catch {
         setError("تعذّر الاتصال بالخادم. تحقّق من الاتصال وحاول مرة أخرى.");
       } finally {
         setPending(false);
       }
     },
-    [current, answers, pending],
+    [current, answers, pending, store],
   );
 
   const next = useCallback(() => {
     if (current && answers[current.question.id]) setIndex((i) => i + 1);
   }, [current, answers]);
 
-  const setNote = useCallback((questionId: string, text: string) => {
-    setNotes((prev) => ({ ...prev, [questionId]: text }));
-    const data = loadGuestData();
-    if (text.trim()) data.notes[questionId] = text;
-    else delete data.notes[questionId];
-    setStorageOk(saveGuestData(data));
-  }, []);
+  const flushNote = useCallback(
+    async (questionId: string, text: string) => {
+      noteTimers.current.delete(questionId);
+      setStorageOk(await store.saveNote(questionId, text));
+    },
+    [store],
+  );
+
+  // Notes are saved shortly after typing stops; pending saves are flushed on leave.
+  const setNote = useCallback(
+    (questionId: string, text: string) => {
+      setNotes((prev) => ({ ...prev, [questionId]: text }));
+      const pendingSave = noteTimers.current.get(questionId);
+      if (pendingSave) clearTimeout(pendingSave.timer);
+      const timer = setTimeout(() => void flushNote(questionId, text), NOTE_SAVE_DELAY_MS);
+      noteTimers.current.set(questionId, { timer, text });
+    },
+    [flushNote],
+  );
+
+  useEffect(() => {
+    const timers = noteTimers.current;
+    return () => {
+      for (const [questionId, { timer, text }] of timers) {
+        clearTimeout(timer);
+        void store.saveNote(questionId, text);
+      }
+      timers.clear();
+    };
+  }, [store]);
 
   const restart = useCallback(() => {
-    setRound(newRound(questions));
+    setRound(newRound(questions, store));
     setIndex(0);
     setAnswers({});
     setError(null);
-  }, [questions]);
+  }, [questions, store]);
 
   const correctCount = Object.values(answers).filter((a) => a.result.isCorrect).length;
 
@@ -104,6 +131,7 @@ export function usePracticeSession(questions: readonly PublicQuestion[]) {
     pending,
     error,
     storageOk,
+    storeKind: store.kind,
     correctCount,
     answer,
     next,

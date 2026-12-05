@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { BankRulesNote } from "@/components/landing/BankRulesNote";
+import { getCurrentUser } from "@/lib/auth/session";
 import { listPublicBanks, listPublicCategories } from "@/lib/data/public";
 import { site } from "@/lib/site";
 
 export default async function HomePage() {
   await connection();
-  const [categories, banks] = await Promise.all([listPublicCategories(), listPublicBanks()]);
+  const [categories, banks, user] = await Promise.all([
+    listPublicCategories(),
+    listPublicBanks(),
+    getCurrentUser(),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -21,7 +26,9 @@ export default async function HomePage() {
         >
           ابدأ التدرّب
         </Link>
-        <p className="text-sm text-muted">بدون تسجيل. تقدّمك يُحفظ على هذا الجهاز.</p>
+        <p className="text-sm text-muted">
+          {user ? "تقدّمك محفوظ في حسابك." : "بدون تسجيل. تقدّمك يُحفظ على هذا الجهاز."}
+        </p>
       </section>
 
       <section aria-labelledby="how-title" className="space-y-2">

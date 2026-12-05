@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import type { ReactNode } from "react";
+import { GuestMergeLoader } from "@/components/account/GuestMergeLoader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
+import { getCurrentUser } from "@/lib/auth/session";
 import { getEnv } from "@/lib/env";
 import { site } from "@/lib/site";
 import "./globals.css";
@@ -28,7 +30,8 @@ export const viewport: Viewport = {
   themeColor: "#065f46",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const user = await getCurrentUser();
   return (
     <html lang="ar" dir="rtl" className={arabic.variable}>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
@@ -39,6 +42,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           tabIndex={-1}
           className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 focus:outline-none"
         >
+          {user ? <GuestMergeLoader /> : null}
           {children}
         </main>
         <SiteFooter />

@@ -4,16 +4,19 @@ import { useEffect } from "react";
 import { QuestionView } from "@/components/question/QuestionView";
 import type { PublicQuestion } from "@/lib/data/types";
 import { positionFromKey } from "@/lib/practice/letters";
+import type { AccountSnapshot } from "@/lib/practice/progress-store";
 import { usePracticeSession } from "@/lib/practice/use-practice-session";
 import { RoundSummary } from "./RoundSummary";
 
 interface Props {
   questions: PublicQuestion[];
   inferredKey: boolean;
+  /** Signed-in learner's progress; null for guests (progress stays on this device). */
+  account: AccountSnapshot | null;
 }
 
-export function PracticeSession({ questions, inferredKey }: Props) {
-  const s = usePracticeSession(questions);
+export function PracticeSession({ questions, inferredKey, account }: Props) {
+  const s = usePracticeSession(questions, account);
 
   // Keyboard: 1-4 answer, Enter goes to the next question (not while typing a note).
   useEffect(() => {
@@ -56,7 +59,9 @@ export function PracticeSession({ questions, inferredKey }: Props) {
       ) : null}
       {!s.storageOk ? (
         <p role="alert" className="rounded-md bg-warn-soft px-4 py-3 text-warn">
-          تعذّر حفظ تقدّمك في هذا المتصفح.
+          {s.storeKind === "account"
+            ? "تعذّر حفظ شرحك في حسابك. حاول مرة أخرى."
+            : "تعذّر حفظ تقدّمك في هذا المتصفح."}
         </p>
       ) : null}
       <QuestionView
@@ -67,6 +72,7 @@ export function PracticeSession({ questions, inferredKey }: Props) {
         pending={s.pending}
         inferredKey={inferredKey}
         note={s.notes[current.question.id] ?? ""}
+        savedTo={s.storeKind}
         onAnswer={(pos) => void s.answer(pos)}
         onNote={(text) => s.setNote(current.question.id, text)}
         onNext={s.next}
