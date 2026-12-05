@@ -7,6 +7,6 @@ const GuestMergeBanner = dynamic(() => import("./GuestMergeBanner").then((m) => 
   ssr: false,
 });
 
-export function GuestMergeLoader() {
-  return <GuestMergeBanner />;
+export function GuestMergeLoader({ guestExams }: { guestExams: number }) {
+  return <GuestMergeBanner guestExams={guestExams} />;
 }

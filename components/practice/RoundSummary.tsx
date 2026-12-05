@@ -16,7 +16,7 @@ export function RoundSummary({ correct, total, onRestart }: Props) {
         انتهت الجولة
       </h2>
       <p className="text-3xl font-bold" aria-label={`${correct} إجابات صحيحة من ${total}`}>
-        {correct} / {total}
+        {correct} من {total}
       </p>
       <p className="text-muted">الأسئلة التي أخطأت فيها أُضيفت إلى قائمة الأخطاء للمراجعة لاحقاً.</p>
       <div className="flex flex-wrap gap-2">
