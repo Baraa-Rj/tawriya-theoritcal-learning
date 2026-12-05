@@ -1,4 +1,4 @@
-import { z } from "zod";
+import type { QuestionEdit } from "@/lib/admin/question-schema";
 import { normalizeArabic, questionSearchText } from "@/lib/domain/arabic";
 import { getDb } from "./db";
 import { isPublicBank } from "./license";
@@ -65,38 +65,53 @@ export async function getQuestionAdmin(questionId: string) {
   });
 }
 
-const optionImagesSchema = z.array(z.string().nullable()).length(4).nullable();
+/** Image keys must belong to the bank, and the topic must be one of the bank's topics. */
+async function refsBelongToBank(bankId: string, edit: QuestionEdit): Promise<boolean> {
+  const prefix = `banks/${bankId}/`;
+  const keys = [...edit.images, ...(edit.optionImages ?? []).filter((k): k is string => Boolean(k))];
+  if (keys.some((k) => !k.startsWith(prefix) || k.includes(".."))) return false;
+  return Boolean(await getDb().topic.findFirst({ where: { id: edit.topicId, bankId } }));
+}
 
-export const questionEditSchema = z.object({
-  text: z.string().trim().min(1).max(2000),
-  options: z.array(z.string().trim().min(1).max(1000)).length(4),
-  correctIndex: z.number().int().min(0).max(3),
-  answerVerified: z.boolean(),
-  officialExplanation: z.string().trim().max(3000).nullable(),
-  topicId: z.string().min(1),
-  images: z.array(z.string()).max(10),
-  optionImages: optionImagesSchema,
-});
-export type QuestionEdit = z.infer<typeof questionEditSchema>;
+function questionData(edit: QuestionEdit) {
+  return {
+    ...edit,
+    optionImages: edit.optionImages ?? undefined,
+    searchText: questionSearchText({ text: edit.text, options: edit.options }),
+  };
+}
 
 /** Saves an edited question. Image keys must belong to the question's own bank. */
 export async function updateQuestionAdmin(questionId: string, edit: QuestionEdit): Promise<boolean> {
   const q = await getDb().question.findUnique({ where: { id: questionId }, select: { bankId: true } });
-  if (!q) return false;
-  const prefix = `banks/${q.bankId}/`;
-  const keys = [...edit.images, ...(edit.optionImages ?? []).filter((k): k is string => Boolean(k))];
-  if (keys.some((k) => !k.startsWith(prefix) || k.includes(".."))) return false;
-  const topic = await getDb().topic.findFirst({ where: { id: edit.topicId, bankId: q.bankId } });
-  if (!topic) return false;
-  await getDb().question.update({
-    where: { id: questionId },
-    data: {
-      ...edit,
-      optionImages: edit.optionImages ?? undefined,
-      searchText: questionSearchText({ text: edit.text, options: edit.options }),
-    },
-  });
+  if (!q || !(await refsBelongToBank(q.bankId, edit))) return false;
+  await getDb().question.update({ where: { id: questionId }, data: questionData(edit) });
   return true;
+}
+
+/**
+ * Adds a question written by an admin to a bank. It gets the next free number
+ * in the bank. Returns null when the bank, topic or an image key is not valid.
+ */
+export async function createQuestionAdmin(
+  bankId: string,
+  edit: QuestionEdit,
+): Promise<{ id: string; number: number } | null> {
+  const bank = await getDb().questionBank.findUnique({ where: { id: bankId }, select: { id: true } });
+  if (!bank || !(await refsBelongToBank(bankId, edit))) return null;
+  // Two admins adding at once can race for the same number: retry on the unique clash.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { _max } = await getDb().question.aggregate({ where: { bankId }, _max: { number: true } });
+    try {
+      return await getDb().question.create({
+        data: { bankId, number: (_max.number ?? 0) + 1, ...questionData(edit) },
+        select: { id: true, number: true },
+      });
+    } catch (e) {
+      if ((e as { code?: string }).code !== "P2002") throw e;
+    }
+  }
+  return null;
 }
 
 // --- Stats ------------------------------------------------------------------

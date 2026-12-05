@@ -177,6 +177,49 @@ describe("question editing and admin lists", () => {
     expect((await queries.listBankQuestionsAdmin(bankId, { q: "مُعدّل" })).map((r) => r.number)).toEqual([2]);
   });
 
+  it("adds admin-written questions with the next numbers, gated like any other", async () => {
+    const topic = await getDb().topic.findFirstOrThrow({ where: { bankId, nameAr: "موضوع ب" } });
+    const edit = {
+      text: "سؤالٌ تجريبي جديد",
+      options: ["خيار ١", "خيار ٢", "خيار ٣", "خيار ٤"],
+      correctIndex: 3,
+      answerVerified: true,
+      officialExplanation: null,
+      topicId: topic.id,
+      images: [] as string[],
+      optionImages: null,
+    };
+    // Two at once still get distinct numbers.
+    const [a, b] = await Promise.all([
+      queries.createQuestionAdmin(bankId, edit),
+      queries.createQuestionAdmin(bankId, { ...edit, text: "سؤال تجريبي آخر" }),
+    ]);
+    expect([a?.number, b?.number].sort()).toEqual([4, 5]);
+    const saved = await getDb().question.findUniqueOrThrow({ where: { id: a?.id ?? "" } });
+    expect(saved).toMatchObject({ bankId, topicId: topic.id, correctIndex: 3, answerVerified: true });
+    expect(saved.searchText).toBe("سؤال تجريبي جديد خيار 1 خيار 2 خيار 3 خيار 4");
+
+    expect(await queries.createQuestionAdmin(bankId, { ...edit, images: ["banks/other/x.png"] })).toBeNull();
+    expect(await queries.createQuestionAdmin(bankId, { ...edit, topicId: "nope" })).toBeNull();
+    expect(await queries.createQuestionAdmin("missing", edit)).toBeNull();
+    expect(await getDb().question.count({ where: { bankId } })).toBe(5);
+
+    // Unverified bank: still hidden; published: served like the imported ones.
+    expect(await listPublicQuestions({ bankId })).toEqual([]);
+    await admin.storeBankImages(bankId, [
+      { name: "q001-0.png", bytes: png },
+      { name: "s9100.png", bytes: png },
+    ]);
+    expect(await admin.updateBankSettings(bankId, settings())).toEqual({ ok: true });
+    expect((await listPublicQuestions({ bankId })).map((q) => q.number)).toContain(4);
+    // Image keys of the bank itself are accepted.
+    expect(
+      await queries.createQuestionAdmin(bankId, { ...edit, images: [`banks/${bankId}/edit-x.png`] }),
+    ).toMatchObject({
+      number: 6,
+    });
+  });
+
   it("reports stats", async () => {
     const user = await getDb().user.create({ data: { email: "s@example.com" } });
     const q = await getDb().question.findFirstOrThrow({ where: { bankId, number: 1 } });

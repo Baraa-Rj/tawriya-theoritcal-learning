@@ -87,6 +87,29 @@ test("admin imports a fake bank, verifies an answer and publishes it", async ({ 
   await page.getByRole("button", { name: "حفظ السؤال" }).click();
   await expect(page.getByRole("status").filter({ hasText: "تم الحفظ" })).toBeVisible();
 
+  // Add a question written by the admin (fake text); the form checks it first.
+  await page.getByRole("link", { name: new RegExp(title) }).click();
+  await page.getByRole("link", { name: "إضافة سؤال" }).click();
+  await page.getByRole("button", { name: "إضافة السؤال" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "اكتب نص السؤال" })).toBeVisible();
+  await page.getByLabel("نص السؤال").fill("سؤال إدارة تجريبي 3");
+  for (const [i, letter] of ["أ", "ب", "ج", "د"].entries()) {
+    await page.getByLabel(`نص الخيار ${letter}`).fill(`خيار جديد ${i + 1}`);
+  }
+  await page.getByRole("button", { name: "إضافة السؤال" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "اختر الإجابة الصحيحة" })).toBeVisible();
+  await page.getByLabel("الخيار ج هو الإجابة الصحيحة").check();
+  await page
+    .getByLabel("إضافة صورة للسؤال")
+    .setInputFiles({ name: "new.png", mimeType: "image/png", buffer: tinyPng() });
+  await expect(page.getByRole("img", { name: "صورة السؤال 1" })).toBeVisible();
+  await page.getByRole("button", { name: "إضافة السؤال" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "أُضيف السؤال رقم 3" })).toBeVisible();
+  await expect(page.getByLabel("نص السؤال")).toHaveValue("");
+  await page.getByRole("link", { name: "فتحه للتعديل" }).click();
+  await expect(page.getByRole("heading", { name: "السؤال رقم 3" })).toBeVisible();
+  await expect(page.getByLabel("الخيار ج هو الإجابة الصحيحة")).toBeChecked();
+
   // Publish: needs a permission note.
   await page.getByRole("link", { name: new RegExp(title) }).click();
   await page.getByRole("combobox").filter({ hasText: "ترخيص غير موثّق" }).selectOption("permitted");

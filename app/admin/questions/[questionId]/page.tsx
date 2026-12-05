@@ -18,6 +18,7 @@ export default async function AdminQuestionPage(props: PageProps<"/admin/questio
       </Link>
       <h1 className="text-2xl font-bold">السؤال رقم {q.number}</h1>
       <QuestionEditor
+        bankId={q.bankId}
         questionId={q.id}
         topics={q.bank.topics.map((t) => ({ id: t.id, nameAr: t.nameAr }))}
         inferredKey={q.bank.answerKeyMethod === "inferred_first_option"}

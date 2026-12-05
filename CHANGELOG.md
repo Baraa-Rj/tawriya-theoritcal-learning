@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Admin "new question" form (`/admin/banks/<id>/questions/new`): add questions written by the admin to an existing bank, numbered after the last one, with images, topic and an explicitly chosen answer. The form checks the question in the browser and the Server Function checks it again.
+
+### Changed
+
+- Question image uploads are tied to the bank instead of an existing question, so new questions can have images before they are saved.
+
 ## [1.0.0] - 2026-12-05
 
 First public-platform release (not deployed to production: no licensed question bank yet).

@@ -16,9 +16,17 @@ export function QuestionList({
 }) {
   return (
     <section aria-labelledby="questions-title" className="space-y-3">
-      <h2 id="questions-title" className="text-xl font-bold">
-        الأسئلة ({rows.length})
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="questions-title" className="text-xl font-bold">
+          الأسئلة ({rows.length})
+        </h2>
+        <Link
+          href={`/admin/banks/${bankId}/questions/new`}
+          className="rounded-md bg-brand px-3 py-2 font-bold text-white"
+        >
+          إضافة سؤال
+        </Link>
+      </div>
       <form method="get" className="flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="admin-q">
           بحث في أسئلة البنك

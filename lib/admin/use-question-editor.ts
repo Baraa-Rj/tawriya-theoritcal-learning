@@ -1,13 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { saveQuestion, uploadQuestionImage } from "@/lib/actions/admin";
-import type { QuestionEdit } from "@/lib/data/admin-queries";
+import { createQuestion, saveQuestion, uploadQuestionImage } from "@/lib/actions/admin";
+import { blankQuestion, type QuestionEdit, questionEditProblem } from "./question-schema";
 
-export function useQuestionEditor(questionId: string, initial: QuestionEdit) {
+export type EditorStatus =
+  { kind: "ok"; text: string; link?: { href: string; label: string } } | { kind: "error"; text: string };
+
+/**
+ * State for the admin question form. With a questionId it edits that question;
+ * without one it adds new questions to the bank and clears the form after each.
+ */
+export function useQuestionEditor(target: { bankId: string; questionId?: string }, initial: QuestionEdit) {
   const [edit, setEdit] = useState<QuestionEdit>(initial);
-  const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [status, setStatus] = useState<EditorStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [formKey, setFormKey] = useState(0);
 
   const update = (patch: Partial<QuestionEdit>) => {
     setEdit((e) => ({ ...e, ...patch }));
@@ -16,7 +24,7 @@ export function useQuestionEditor(questionId: string, initial: QuestionEdit) {
 
   async function upload(file: File): Promise<string | null> {
     const form = new FormData();
-    form.set("questionId", questionId);
+    form.set("bankId", target.bankId);
     form.set("file", file);
     setBusy(true);
     const res = await uploadQuestionImage(form).catch(() => null);
@@ -42,13 +50,29 @@ export function useQuestionEditor(questionId: string, initial: QuestionEdit) {
   }
 
   async function save() {
+    const problem = questionEditProblem(edit);
+    if (problem) return setStatus({ kind: "error", text: problem });
     setBusy(true);
-    const res = await saveQuestion(questionId, edit).catch(() => null);
+    if (target.questionId) {
+      const res = await saveQuestion(target.questionId, edit).catch(() => null);
+      setStatus(
+        res?.ok ? { kind: "ok", text: "تم الحفظ." } : { kind: "error", text: res?.error ?? "تعذّر الحفظ" },
+      );
+    } else {
+      const res = await createQuestion(target.bankId, edit).catch(() => null);
+      if (res?.ok) {
+        // Keep the topic: questions are usually added one topic at a time.
+        setEdit(blankQuestion(edit.topicId));
+        setFormKey((k) => k + 1); // clears the file inputs
+        setStatus({
+          kind: "ok",
+          text: `أُضيف السؤال رقم ${res.number}.`,
+          link: { href: `/admin/questions/${res.questionId}`, label: "فتحه للتعديل" },
+        });
+      } else setStatus({ kind: "error", text: res && !res.ok ? res.error : "تعذّرت الإضافة" });
+    }
     setBusy(false);
-    setStatus(
-      res?.ok ? { kind: "ok", text: "تم الحفظ." } : { kind: "error", text: res?.error ?? "تعذّر الحفظ" },
-    );
   }
 
-  return { edit, update, addQuestionImage, setOptionImage, save, status, busy };
+  return { edit, update, addQuestionImage, setOptionImage, save, status, busy, formKey };
 }

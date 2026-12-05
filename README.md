@@ -105,7 +105,8 @@ Rules: no I/O, no framework imports, no `Math.random()` / `Date.now()` (ESLint e
    - upload the images (pick the whole `build/img` folder); only files the bank references are accepted, checked by content type (PNG/JPEG/WebP, ≤ 2 MB), sent in batches under the hosting request limit.
 3. **/admin/banks/&lt;id&gt;**: licence status, source, permission note (required before going public), answer-key method, active flag, mock-exam rules with their source and a "verified" flag, a missing-images check, and the question list (filter unverified, search).
 4. **/admin/questions/&lt;id&gt;**: fix text, options, images and option images, topic, correct answer, official explanation, and tick **answer verified** (learners stop seeing the inferred-answer notice for that question).
-5. **/admin**: banks, registered learners, submitted exams, answers per day, hardest questions.
+5. **/admin/banks/&lt;id&gt;/questions/new** ("إضافة سؤال" on the bank page): add a question you wrote yourself to the bank: text, four options, the correct answer (none is pre-selected), topic, images, official explanation. It gets the next free number. Only add content you have the right to use; if the bank is public, the question is live as soon as it is saved.
+6. **/admin**: banks, registered learners, submitted exams, answers per day, hardest questions.
 
 Images follow the licence: unverified banks keep them on local storage; when a bank becomes `permitted`/`official_public` and Blob is configured, its images are copied to Blob first (nothing changes if one is missing); when it goes back to unverified, the gate closes first, the images are copied back and deleted from Blob. Admins see images of any bank through `/api/admin/images/…` (admin only, never cached). On Vercel the local disk is not persistent, so import unverified banks on your own machine.
 
