@@ -29,12 +29,18 @@ describe("parseServerEnv", () => {
     expect(() => parseServerEnv({})).toThrow(/DATABASE_URL/);
   });
 
+  const secret = { AUTH_SECRET: "x".repeat(32) };
+
   it("rejects a non-Postgres DATABASE_URL", () => {
-    expect(() => parseServerEnv({ DATABASE_URL: "mysql://u:p@h/db" })).toThrow(/DATABASE_URL/);
+    expect(() => parseServerEnv({ ...secret, DATABASE_URL: "mysql://u:p@h/db" })).toThrow(/DATABASE_URL/);
   });
 
   it("accepts postgres and postgresql URLs", () => {
-    expect(parseServerEnv({ DATABASE_URL: "postgres://u:p@h:5432/db" }).DATABASE_URL).toMatch(/^postgres:/);
-    expect(parseServerEnv({ DATABASE_URL: "postgresql://u:p@h/db" }).DATABASE_URL).toMatch(/^postgresql:/);
+    expect(parseServerEnv({ ...secret, DATABASE_URL: "postgres://u:p@h:5432/db" }).DATABASE_URL).toMatch(
+      /^postgres:/,
+    );
+    expect(parseServerEnv({ ...secret, DATABASE_URL: "postgresql://u:p@h/db" }).DATABASE_URL).toMatch(
+      /^postgresql:/,
+    );
   });
 });
