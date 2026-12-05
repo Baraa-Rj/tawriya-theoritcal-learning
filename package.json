@@ -20,7 +20,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:legacy": "node --test legacy/tests/domain.test.js",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run test:legacy && npm run build",
@@ -45,6 +45,7 @@
     "@types/pg": "8.23.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.0",
     "eslint-config-prettier": "10.1.9",
@@ -59,5 +60,8 @@
     "@prisma/engines@7.10.1": true,
     "prisma@7.10.1": true,
     "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }
