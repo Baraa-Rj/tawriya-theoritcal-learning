@@ -41,6 +41,14 @@ export async function getUserProgress(userId: string, questionIds: readonly stri
   return Object.fromEntries(rows.map((r) => [r.questionId, toRecord(r)]));
 }
 
+/** All of the learner's progress on questions that are currently public. */
+export async function getUserProgressAll(userId: string): Promise<ProgressMap> {
+  const rows = await getDb().questionProgress.findMany({
+    where: { userId, question: { bank: publicBankWhere() } },
+  });
+  return Object.fromEntries(rows.map((r) => [r.questionId, toRecord(r)]));
+}
+
 export async function getUserNotes(
   userId: string,
   questionIds: readonly string[],

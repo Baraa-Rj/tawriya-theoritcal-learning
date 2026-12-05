@@ -5,18 +5,20 @@ import { QuestionView } from "@/components/question/QuestionView";
 import type { PublicQuestion } from "@/lib/data/types";
 import { positionFromKey } from "@/lib/practice/letters";
 import type { AccountSnapshot } from "@/lib/practice/progress-store";
-import { usePracticeSession } from "@/lib/practice/use-practice-session";
+import { type PracticeMode, usePracticeSession } from "@/lib/practice/use-practice-session";
 import { RoundSummary } from "./RoundSummary";
 
 interface Props {
   questions: PublicQuestion[];
-  inferredKey: boolean;
+  /** Banks whose answer key is inferred: their unverified answers carry a notice. */
+  inferredBankIds: string[];
+  mode?: PracticeMode;
   /** Signed-in learner's progress; null for guests (progress stays on this device). */
   account: AccountSnapshot | null;
 }
 
-export function PracticeSession({ questions, inferredKey, account }: Props) {
-  const s = usePracticeSession(questions, account);
+export function PracticeSession({ questions, inferredBankIds, account, mode = "practice" }: Props) {
+  const s = usePracticeSession(questions, account, mode);
 
   // Keyboard: 1-4 answer, Enter goes to the next question (not while typing a note).
   useEffect(() => {
@@ -36,10 +38,22 @@ export function PracticeSession({ questions, inferredKey, account }: Props) {
   }, [s]);
 
   if (s.round.length === 0) {
-    return <p className="rounded-md border border-line bg-surface p-4">لا توجد أسئلة في هذا الموضوع بعد.</p>;
+    return (
+      <p className="rounded-md border border-line bg-surface p-4">
+        {mode === "mistakes" ? "لا توجد أخطاء للمراجعة. أحسنت!" : "لا توجد أسئلة في هذا الموضوع بعد."}
+      </p>
+    );
   }
   if (s.finished) {
-    return <RoundSummary correct={s.correctCount} total={s.round.length} onRestart={s.restart} />;
+    return (
+      <RoundSummary
+        correct={s.correctCount}
+        total={s.round.length}
+        mode={mode}
+        mistakesLeft={s.mistakesLeft}
+        onRestart={s.restart}
+      />
+    );
   }
   const current = s.current;
   if (!current) return null;
@@ -70,7 +84,7 @@ export function PracticeSession({ questions, inferredKey, account }: Props) {
         total={s.round.length}
         answered={s.answers[current.question.id]}
         pending={s.pending}
-        inferredKey={inferredKey}
+        inferredKey={inferredBankIds.includes(current.question.bankId)}
         note={s.notes[current.question.id] ?? ""}
         savedTo={s.storeKind}
         onAnswer={(pos) => void s.answer(pos)}

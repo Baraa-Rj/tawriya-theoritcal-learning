@@ -2,7 +2,7 @@
 
 A public, Arabic-first (RTL), mobile-first study site for the Palestinian driving theory exam (التؤوريا).
 
-> **Status:** v1 in progress. Milestones 1–5 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, guest practice by topic, sign-in with roles, guest-progress merge and rate limiting, and the server-side mock exam. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
+> **Status:** v1 in progress. Milestones 1–5 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, guest practice by topic, sign-in with roles, guest-progress merge and rate limiting, the server-side mock exam, and the mistakes review and progress dashboard. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
 
 ## Content policy: the platform ships with no exam content
 
@@ -87,6 +87,12 @@ Rules: no I/O, no framework imports, no `Math.random()` / `Date.now()` (ESLint e
 - **Submit** claims the session and reads its final answers in one statement, then scores in the same transaction, so a double submit or a late answer can't change the score.
 - `/exam/<id>/results`: score, pass mark, duration, and a review (wrong answers first, optional full list) with official explanations and the inferred-answer notice. If the bank stops being public, the score stays and the review is hidden.
 - Owners: signed-in user, or a guest identified by a random httpOnly cookie (only its SHA-256 hash is stored). Guest exams move to the account in the sign-in merge. Signed-in exams record attempts and progress (unanswered questions count as mistakes); guest results update the progress kept on the device.
+
+## Mistakes review and progress
+
+- `/mistakes`: rounds of up to 20 questions from the mistakes list, weakest first (`mistakeIds`). Two correct answers in a row take a question off the list. Answers are recorded with mode `mistakes`. Guests' lists come from `localStorage`; the questions themselves come from the licence-gated `loadReviewQuestions` Server Function (order kept, non-public questions dropped).
+- `/progress`: per bank, questions answered, accuracy and mistakes count; per topic, coverage and accuracy; the last 10 mock exams; and **"ready for the exam?"** (`lib/domain/readiness.ts`): ready when the last 3 mock exams were all passed, with a note that mock-exam rules may not match the official exam. Progress only counts questions that are still public.
+- Header on phones: site name and account on the first row, then تدرّب · امتحان · الأخطاء · تقدّمي.
 
 ## Sign-in, roles and rate limits
 

@@ -50,6 +50,19 @@ describe("checkPracticeAnswer", () => {
     expect(progress).toMatchObject({ seen: 1, right: 0, inMistakes: true });
   });
 
+  it("records answers from the mistakes review with their mode", async () => {
+    const user = await getDb().user.create({ data: { email: "m@example.com" } });
+    session.user = { id: user.id, email: user.email, name: null, role: "learner" };
+    await checkPracticeAnswer({ questionId: pub.questionIds[0], chosenIndex: 0, mode: "mistakes" });
+    expect(await getDb().attempt.count({ where: { userId: user.id, mode: "mistakes" } })).toBe(1);
+    expect(
+      await checkPracticeAnswer({ questionId: pub.questionIds[0], chosenIndex: 0, mode: "exam" }),
+    ).toEqual({
+      ok: false,
+      error: "invalid_input",
+    });
+  });
+
   it("refuses questions from banks that are not public", async () => {
     const res = await checkPracticeAnswer({ questionId: hidden.questionIds[0], chosenIndex: 0 });
     expect(res).toEqual({ ok: false, error: "not_found" });

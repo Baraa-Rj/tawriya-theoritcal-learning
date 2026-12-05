@@ -272,3 +272,40 @@ export async function claimGuestExams(guestTokenHash: string, userId: string): P
 export async function countGuestExams(guestTokenHash: string): Promise<number> {
   return getDb().examSession.count({ where: { guestToken: guestTokenHash, userId: null } });
 }
+
+export interface ExamHistoryEntry {
+  id: string;
+  bankTitle: string;
+  score: number;
+  total: number;
+  passMark: number;
+  passed: boolean;
+  submittedAt: number;
+}
+
+/** Submitted exams of this owner, newest first. */
+export async function listExamHistory(owner: ExamOwner, limit = 10): Promise<ExamHistoryEntry[]> {
+  const rows = await getDb().examSession.findMany({
+    where: { ...ownerWhere(owner), submittedAt: { not: null }, score: { not: null }, passed: { not: null } },
+    orderBy: { submittedAt: "desc" },
+    take: limit,
+    select: {
+      id: true,
+      score: true,
+      questionCount: true,
+      passMark: true,
+      passed: true,
+      submittedAt: true,
+      bank: { select: { title: true } },
+    },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    bankTitle: r.bank.title,
+    score: r.score ?? 0,
+    total: r.questionCount,
+    passMark: r.passMark,
+    passed: r.passed ?? false,
+    submittedAt: r.submittedAt?.getTime() ?? 0,
+  }));
+}

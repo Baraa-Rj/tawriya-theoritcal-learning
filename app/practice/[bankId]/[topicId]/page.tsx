@@ -34,7 +34,7 @@ export default async function PracticeTopicPage(props: PageProps<"/practice/[ban
       <h1 className="text-2xl font-bold">{topic.nameAr}</h1>
       <PracticeLoader
         questions={questions}
-        inferredKey={bank.answerKeyMethod === "inferred_first_option"}
+        inferredBankIds={bank.answerKeyMethod === "inferred_first_option" ? [bank.id] : []}
         account={account}
       />
     </div>
