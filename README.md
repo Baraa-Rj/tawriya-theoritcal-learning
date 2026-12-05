@@ -1,51 +1,73 @@
-# Tawriya Trainer
+# Tawriya Platform · مدرّب التؤوريا
 
-A personal, offline study app for the Palestinian private-licence driving theory exam (التؤوريا · خصوصي). Arabic, right-to-left, single HTML file, no server, no accounts.
+A public, Arabic-first (RTL), mobile-first study site for the Palestinian driving theory exam (التؤوريا).
 
-## Features
+> **Status:** v1 in progress. Milestone 1 (scaffold, tooling, CI, RTL layout shell) is in place. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
 
-- **Mock exam**: random questions (default 30), shuffled options, optional timer (default 40 min), configurable pass mark (default 26).
-- **Mistakes review**: every wrong answer goes to a list; a question leaves it after 2 correct answers in a row.
-- **Practice by topic**: rounds of 20 with instant feedback; unseen questions come first, then your weakest.
-- **Your own explanations**: write the rule in your own words under every answered question.
-- **Search** by question number, sign number or keyword.
-- **Progress** per topic and exam history, stored in `localStorage`; export/import as a JSON backup.
+## Content policy: the platform ships with no exam content
 
-## Important: question data is not in this repo
+The platform is content-agnostic. Question banks are imported by an admin, and every bank carries a licence status (`unverified`, `permitted`, `official_public`). Public routes will only serve banks that are `permitted` or `official_public`. That check lives in the data-access layer and is covered by tests (Milestone 2).
 
-The question bank comes from a third-party PDF (Mekkawi driving school, 2026 private bank) and is used for personal study only. `data/`, `build/` and `dist/` are git-ignored, so **no exam content is ever committed**. Keep the repository private.
+- `data/`, `build/`, `dist/`, `*.pdf`, `*.bundle` and `.env*` are git-ignored. **Never commit exam content, PDFs or secrets.**
+- Development and tests use clearly fake seed data only.
+- No AI-generated questions, answers or explanations.
 
-In the source PDF the correct answer is always listed first (option أ). The extractor records that as `correctIndex: 0`, and the app shuffles the options every time they are shown.
+## Requirements
 
-## Build
+- Node 24 (see `.nvmrc`)
+- For the question-bank extractor only: Python 3.11+, `pdftotext` (poppler-utils), `pip install pymupdf pillow`
 
-Requirements: Python 3.11+, `pdftotext` (poppler-utils), Node 20+.
+## Setup
 
 ```bash
-pip install pymupdf pillow
-mkdir -p data && cp /path/to/private.pdf data/private.pdf
-npm run build      # extract questions, extract images, write dist/tawriya.html
-npm test           # unit tests for the study logic
-npm run e2e        # optional: headless browser check (needs playwright + Chrome)
+npm install
+cp .env.example .env.local   # then edit values
+npx playwright install chromium   # once, for e2e tests
+npm run dev                   # http://localhost:3000
 ```
 
-Open `dist/tawriya.html` in any browser.
+## Environment variables
+
+Validated with Zod at server start (`lib/env.ts`, called from `instrumentation.ts`). See `.env.example`.
+
+| Variable               | Required | Default                 | Purpose                                |
+| ---------------------- | -------- | ----------------------- | -------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL` | no       | `http://localhost:3000` | Base URL for metadata and absolute links |
+
+## Scripts
+
+| Command              | What it does                                                          |
+| -------------------- | --------------------------------------------------------------------- |
+| `npm run dev`        | Next.js dev server                                                    |
+| `npm run lint`       | ESLint (incl. a rule that rejects physical-direction Tailwind classes) |
+| `npm run typecheck`  | `tsc --noEmit` (strict)                                               |
+| `npm test`           | Vitest unit tests                                                     |
+| `npm run test:e2e`   | Playwright e2e (390px mobile + desktop)                               |
+| `npm run build`      | Production build                                                      |
+| `npm run check`      | lint + format check + typecheck + unit tests + legacy tests + build   |
+| `npm run extract`    | Run the PDF extractor locally into `build/` (git-ignored)             |
+
+Run `npm run check` before every commit.
 
 ## Layout
 
 ```
-scripts/extract_questions.py   PDF text -> questions (fixes RTL word order)
-scripts/extract_images.py      PDF images -> per-question / per-option images
-scripts/build.py               inline CSS, JS, data and images into one HTML file
-src/domain.js                  pure logic: topics, exam generation, scoring, mistakes
-src/app.js                     UI
-src/styles.css, src/index.html
-tests/domain.test.js           node:test unit tests
-tests/e2e_check.py             Playwright end-to-end check
+app/                 Next.js App Router pages (Arabic, dir="rtl")
+components/          small presentational components (≤150 lines, no business logic)
+lib/                 env validation, site config; later: domain/ (pure logic) and data/ (all DB access)
+tests/unit/          Vitest
+e2e/                 Playwright
+scripts/             PDF → JSON + images extractor (run locally; output never committed)
+legacy/              the original single-file trainer (v0.1.0); its domain logic is ported in Milestone 3
 ```
 
-## Conventions
+### RTL conventions
 
-- Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`).
-- Logic changes in `src/domain.js` come with a test in `tests/domain.test.js`.
-- Run `npm test` before committing.
+- Root is `<html lang="ar" dir="rtl">`; the Arabic font (IBM Plex Sans Arabic) is self-hosted via `next/font`.
+- Use logical Tailwind utilities only: `ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`, `text-start`/`text-end`. ESLint fails on `ml-`, `pr-`, `left-`, `text-right`, etc.
+
+## Workflow
+
+- Short-lived feature branches, one milestone per PR, squash-merge into `main`.
+- Conventional Commits (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`, `ci:`).
+- CI (GitHub Actions) runs `npm run check` and Playwright e2e on every push and PR.
