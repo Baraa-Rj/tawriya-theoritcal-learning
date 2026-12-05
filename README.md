@@ -2,7 +2,7 @@
 
 A public, Arabic-first (RTL), mobile-first study site for the Palestinian driving theory exam (التؤوريا).
 
-> **Status:** v1 in progress. Milestones 1–3 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, and the study logic in TypeScript. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
+> **Status:** v1 in progress. Milestones 1–4 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, and guest practice by topic. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
 
 ## Content policy: the platform ships with no exam content
 
@@ -71,9 +71,19 @@ Ported from the trainer's `domain.js` with the same behaviour, now typed:
 
 Rules: no I/O, no framework imports, no `Math.random()` / `Date.now()` (ESLint enforces this). `npm test` fails if coverage of `lib/domain` drops below 100%.
 
+## Guest practice
+
+- `/` landing page, `/practice` topics per public bank, `/practice/<bankId>/<topicId>` a round of 20 (unseen first, then weakest).
+- Answer with a tap or keys **1–4** (Arabic-Indic digits work too), **Enter** for the next question.
+- The page only receives questions without answers. `checkPracticeAnswer` (Server Function, Zod-validated, licence-gated) returns the correct answer **after** the learner has chosen.
+- Banks with an inferred answer key show a notice on the topic list and under every answer not yet verified.
+- Guest progress and notes live in `localStorage` (`tawriya:guest:v1`), validated with Zod on load; invalid data is moved aside to `tawriya:guest:v1:corrupt`, never silently overwritten.
+
 ## Image storage
 
 Images sit behind `lib/storage` (`StorageAdapter`). `storageKindFor()` keeps images of **unverified banks on local storage** (`LOCAL_STORAGE_DIR`, git-ignored) in every environment, because Blob URLs are reachable by anyone with the link. Only `permitted` / `official_public` banks may use Vercel Blob (adapter added with the admin import).
+
+Images are served by `/api/images/banks/<bankId>/…`, which returns 404 unless that bank is public (the same licence gate) and caches for 5 minutes only, so a licence change takes effect quickly. `next/image` may only optimise that route (`images.localPatterns`).
 
 ## Environment variables
 

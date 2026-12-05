@@ -18,6 +18,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Fake seed data: 1 category, 1 permitted fake bank, 40 fake questions, 4 fake topics, 5 generated fake sign images.
 - Study logic ported to TypeScript (`lib/domain`): exam generation and scoring, mistakes review, practice rounds (unseen first, then weakest), topic stats. 100% test coverage enforced; ESLint keeps the layer pure.
 
+- Landing page with licence categories and each bank's mock-exam settings (marked unverified when they are).
+- Guest practice by topic: rounds of 20, keyboard answers (1–4, Enter), instant server-checked feedback, option images, inferred-answer notice, own notes in `localStorage`.
+- Licence-gated image route (`/api/images/banks/<bankId>/…`).
+
 ### Changed
 
 - The original single-file trainer UI, build script and tests moved to `legacy/`.
