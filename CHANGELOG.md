@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Admin "new question" form (`/admin/banks/<id>/questions/new`): add questions written by the admin to an existing bank, numbered after the last one, with images, topic and an explicitly chosen answer. The form checks the question in the browser and the Server Function checks it again.
 
+- Admin "new bank" form (`/admin/banks/new`): create an empty bank with its topics, always unverified and inactive, to fill with the new question form.
+
 ### Changed
 
 - Question image uploads are tied to the bank instead of an existing question, so new questions can have images before they are saved.
