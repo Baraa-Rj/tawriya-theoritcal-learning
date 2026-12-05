@@ -1,7 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
+const MOCK_RESEND_PORT = 3199;
 const baseURL = `http://localhost:${PORT}`;
+
+export const MOCK_RESEND_URL = `http://127.0.0.1:${MOCK_RESEND_PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -23,11 +26,21 @@ export default defineConfig({
     },
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
-  webServer: {
-    // CI builds once in the e2e job, then serves the production build.
-    command: process.env.CI ? `npx next start -p ${PORT}` : `npx next dev -p ${PORT}`,
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: "node e2e/mock-resend.mjs",
+      url: `${MOCK_RESEND_URL}/health`,
+      env: { MOCK_RESEND_PORT: String(MOCK_RESEND_PORT) },
+      reuseExistingServer: false,
+    },
+    {
+      // CI builds once in the e2e job, then serves the production build.
+      command: process.env.CI ? `npx next start -p ${PORT}` : `npx next dev -p ${PORT}`,
+      url: baseURL,
+      // Magic-link emails go to the mock above, through the real sending code.
+      env: { AUTH_RESEND_KEY: "e2e-test-key", AUTH_RESEND_API_URL: MOCK_RESEND_URL },
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });

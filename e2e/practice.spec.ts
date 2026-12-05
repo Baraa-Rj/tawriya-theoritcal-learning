@@ -36,10 +36,14 @@ test.describe("guest practice", () => {
     await openFirstTopic(page);
     await page.getByRole("group", { name: "الخيارات" }).getByRole("button").first().click();
     await page.getByLabel("شرحي الخاص").fill("ملاحظة تجريبية");
-    const notes = await page.evaluate(
-      () => JSON.parse(localStorage.getItem("tawriya:guest:v1") ?? "{}").notes,
-    );
-    expect(Object.values(notes)).toContain("ملاحظة تجريبية");
+    // Notes are saved shortly after typing stops.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          Object.values(JSON.parse(localStorage.getItem("tawriya:guest:v1") ?? "{}").notes ?? {}),
+        ),
+      )
+      .toContain("ملاحظة تجريبية");
   });
 
   test("serves images only for public banks", async ({ page, request }) => {
