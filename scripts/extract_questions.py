@@ -61,8 +61,32 @@ def clean(text: str) -> str:
     return text.strip()
 
 
-HEADER = re.compile(r"^سؤال\s*(\d+)\s*(.*)$")
-LABEL = re.compile(r"^([أبجد])\s*-\s*(.*)$")
+# Depending on the poppler version, the "سؤال N" cell and the "أ-" option label
+# come out at the start or at the end of the logical line; accept both.
+HEADER_START = re.compile(r"^سؤال\s*(\d+)\s*(.*)$")
+HEADER_END = re.compile(r"^(.*?)\s*سؤال\s*(\d+)$")
+LABEL_START = re.compile(r"^([أبجد])\s*-\s*(.*)$")
+LABEL_END = re.compile(r"^(.*?)\s*([أبجد])\s*-$")
+
+
+def match_header(line: str) -> tuple[int, str] | None:
+    m = HEADER_START.match(line)
+    if m:
+        return int(m.group(1)), m.group(2)
+    m = HEADER_END.match(line)
+    if m:
+        return int(m.group(2)), m.group(1)
+    return None
+
+
+def match_label(line: str) -> tuple[str, str] | None:
+    m = LABEL_START.match(line)
+    if m:
+        return m.group(1), m.group(2)
+    m = LABEL_END.match(line)
+    if m:
+        return m.group(2), m.group(1)
+    return None
 
 
 def parse(lines: list[str]) -> list[dict]:
@@ -73,18 +97,18 @@ def parse(lines: list[str]) -> list[dict]:
         line = logical_line(raw)
         if not line or line.startswith("بنك أسئلة الفحص النظري"):
             continue
-        m = HEADER.match(line)
-        if m:
-            cur = {"n": int(m.group(1)), "q": m.group(2), "opts": {}}
+        header = match_header(line)
+        if header:
+            cur = {"n": header[0], "q": header[1], "opts": {}}
             questions.append(cur)
             field = "q"
             continue
         if cur is None:
             continue
-        m = LABEL.match(line)
-        if m and m.group(1) not in cur["opts"]:
-            field = m.group(1)
-            cur["opts"][field] = m.group(2)
+        label = match_label(line)
+        if label and label[0] not in cur["opts"]:
+            field = label[0]
+            cur["opts"][field] = label[1]
             continue
         if field == "q":
             cur["q"] += " " + line
