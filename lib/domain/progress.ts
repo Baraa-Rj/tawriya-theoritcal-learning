@@ -49,3 +49,29 @@ export function mistakeIds(progress: ProgressMap): string[] {
 export function accuracy(record: Pick<ProgressRecord, "seen" | "right"> | undefined): number | null {
   return record && record.seen > 0 ? record.right / record.seen : null;
 }
+
+export interface ProgressSummary {
+  /** Questions answered at least once. */
+  answered: number;
+  /** Questions currently in the mistakes list. */
+  mistakes: number;
+  /** right / seen over all answers, or null when nothing was answered. */
+  accuracy: number | null;
+}
+
+/** Totals over the given questions (others in the map are ignored). */
+export function progressSummary(progress: ProgressMap, questionIds: readonly string[]): ProgressSummary {
+  let answered = 0;
+  let mistakes = 0;
+  let seen = 0;
+  let right = 0;
+  for (const id of questionIds) {
+    const r = progress[id];
+    if (!r) continue;
+    answered += 1;
+    if (r.inMistakes) mistakes += 1;
+    seen += r.seen;
+    right += r.right;
+  }
+  return { answered, mistakes, accuracy: seen ? right / seen : null };
+}

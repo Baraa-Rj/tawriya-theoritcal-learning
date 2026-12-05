@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accuracy, GRADUATE_AFTER, mistakeIds, recordAnswer } from "@/lib/domain/progress";
+import { accuracy, GRADUATE_AFTER, mistakeIds, progressSummary, recordAnswer } from "@/lib/domain/progress";
 
 const rec = (over: Partial<Parameters<typeof recordAnswer>[0] & object> = {}) => ({
   seen: 1,
@@ -65,5 +65,17 @@ describe("accuracy", () => {
     expect(accuracy(undefined)).toBeNull();
     expect(accuracy({ seen: 0, right: 0 })).toBeNull();
     expect(accuracy({ seen: 4, right: 3 })).toBe(0.75);
+  });
+});
+
+describe("progressSummary", () => {
+  it("counts answered questions, mistakes and accuracy over the given ids", () => {
+    const progress = {
+      a: rec({ seen: 2, right: 1, inMistakes: true }),
+      b: rec({ seen: 2, right: 2, inMistakes: false }),
+      other: rec({ seen: 10, right: 0 }),
+    };
+    expect(progressSummary(progress, ["a", "b", "c"])).toEqual({ answered: 2, mistakes: 1, accuracy: 0.75 });
+    expect(progressSummary(progress, ["c"])).toEqual({ answered: 0, mistakes: 0, accuracy: null });
   });
 });
