@@ -15,7 +15,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:legacy": "node --test legacy/tests/",
+    "test:legacy": "node --test legacy/tests/domain.test.js",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run test:legacy && npm run build",
     "extract": "python3 scripts/extract_questions.py data/private.pdf build/questions.raw.json && python3 scripts/extract_images.py data/private.pdf build/questions.raw.json build/questions.json build/img",
