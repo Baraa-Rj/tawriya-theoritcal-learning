@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  acceptsAnswers,
   buildExam,
   DEFAULT_EXAM_RULES,
   type DomainQuestion,
   effectivePassMark,
+  inDisplayOrder,
+  originalAt,
+  positionOf,
   presentQuestion,
+  remainingMs,
   scoreExam,
   unansweredCount,
 } from "@/lib/domain/exam";
@@ -99,5 +104,35 @@ describe("exam helpers", () => {
   it("default rules are 30 / 26 / 40 and frozen", () => {
     expect(DEFAULT_EXAM_RULES).toEqual({ questionCount: 30, passMark: 26, minutes: 40 });
     expect(Object.isFrozen(DEFAULT_EXAM_RULES)).toBe(true);
+  });
+});
+
+describe("display order helpers", () => {
+  const order = [2, 0, 3, 1];
+
+  it("maps between display positions and original indexes", () => {
+    expect(originalAt(order, 0)).toBe(2);
+    expect(originalAt(order, 4)).toBeNull();
+    expect(positionOf(order, 1)).toBe(3);
+    expect(positionOf(order, 9)).toBeNull();
+  });
+
+  it("reorders values into display order", () => {
+    expect(inDisplayOrder(["a", "b", "c", "d"], order)).toEqual(["c", "a", "d", "b"]);
+    expect(() => inDisplayOrder(["a"], [1])).toThrow(/Bad option index/);
+    expect(() => inDisplayOrder(["a"], [-1])).toThrow(/Bad option index/);
+  });
+});
+
+describe("deadline helpers", () => {
+  it("never reports negative time left", () => {
+    expect(remainingMs(1000, 400)).toBe(600);
+    expect(remainingMs(1000, 5000)).toBe(0);
+  });
+
+  it("accepts answers until the deadline plus grace", () => {
+    expect(acceptsAnswers(1000, 1000, 0)).toBe(true);
+    expect(acceptsAnswers(1000, 1004, 5)).toBe(true);
+    expect(acceptsAnswers(1000, 1006, 5)).toBe(false);
   });
 });

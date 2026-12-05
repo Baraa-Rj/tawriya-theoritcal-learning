@@ -88,3 +88,32 @@ export function scoreExam(
 export function unansweredCount(items: readonly ExamItem[], answers: Answers): number {
   return items.filter((it) => answers[it.id] === undefined).length;
 }
+
+/** Original option index shown at a display position, or null when out of range. */
+export function originalAt(order: readonly number[], position: number): number | null {
+  return order[position] ?? null;
+}
+
+/** Display position of an original option index, or null when absent. */
+export function positionOf(order: readonly number[], original: number): number | null {
+  const pos = order.indexOf(original);
+  return pos >= 0 ? pos : null;
+}
+
+/** Reorders per-option values (texts, images) into display order. */
+export function inDisplayOrder<T>(values: readonly T[], order: readonly number[]): T[] {
+  return order.map((original) => {
+    if (original < 0 || original >= values.length) throw new Error(`Bad option index ${original}`);
+    return values[original] as T;
+  });
+}
+
+/** Milliseconds left until the deadline (never negative). */
+export function remainingMs(deadline: number, now: number): number {
+  return Math.max(0, deadline - now);
+}
+
+/** Answers are accepted until the deadline plus a small grace period for network latency. */
+export function acceptsAnswers(deadline: number, now: number, graceMs: number): boolean {
+  return now <= deadline + graceMs;
+}
