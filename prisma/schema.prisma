@@ -24,6 +24,12 @@ enum AnswerKeyMethod {
   inferred_first_option
 }
 
+/// Where a bank's images are stored. Unverified banks always use `local`.
+enum ImageStorage {
+  local
+  blob
+}
+
 enum Role {
   learner
   admin
@@ -53,6 +59,7 @@ model QuestionBank {
   answerKeyMethod AnswerKeyMethod
   // New banks start inactive; an admin activates them after review.
   isActive        Boolean         @default(false)
+  imageStorage    ImageStorage    @default(local)
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 

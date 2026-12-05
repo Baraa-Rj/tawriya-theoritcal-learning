@@ -11,7 +11,12 @@ export function UserMenu({ user }: { user: CurrentUser | null }) {
     );
   }
   return (
-    <form action={signOutAction} className="flex items-center gap-2">
+    <form action={signOutAction} className="flex items-center gap-4">
+      {user.role === "admin" ? (
+        <Link href="/admin" className="font-medium hover:text-brand">
+          الإدارة
+        </Link>
+      ) : null}
       <span className="hidden max-w-40 truncate text-sm text-muted sm:inline" dir="auto">
         {user.name ?? user.email}
       </span>

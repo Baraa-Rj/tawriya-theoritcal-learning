@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Sign-in with Auth.js v5: Google and email magic links (Resend), database sessions, `learner`/`admin` roles, `admin:grant` script.
 - Guest-progress merge into the account after sign-in; signed-in practice stores attempts, progress and notes on the server.
 - Postgres-backed rate limiting for answer checks, sign-in requests and magic-link emails.
+- Admin area: bank import from the extractor's JSON + images (Zod validation with per-row errors, preview, banks created unverified and inactive, batched image upload checked by content), question editor (text, options, images, correct answer, verified tick, official explanation, topic), bank settings (licence, source, permission note, exam rules, active), stats (learners, answers per day, hardest questions).
+- Vercel Blob storage for images of public banks only; images move between local storage and Blob when the licence changes.
 - Search by question number, sign number or keyword with Arabic normalisation (harakat, alef forms, ta marbuta, alef maksura, Arabic-Indic digits), and a sign library with filtering.
 - Mistakes review (rounds from the mistakes list, weakest first) and a progress dashboard (per-topic accuracy and coverage, mistakes count, last 10 exams, "ready for the exam?" after 3 passed mock exams in a row).
 - Server-side mock exam: generation with shuffled options, server deadline and atomic answer saving, server scoring, results review; guest exams via an httpOnly cookie and moved to the account on sign-in.
@@ -33,9 +35,15 @@ All notable changes to this project are documented here. The format follows [Kee
 - The original single-file trainer UI, build script and tests moved to `legacy/`.
 - Topics are per-bank data instead of hardcoded number ranges; ranges are only used at import time.
 
+### Fixed
+
+- Question extractor: handles both poppler `pdftotext` line layouts (on poppler 26.x it found 15 of 509 questions; now 509 of 509).
+- Forms with Server Functions no longer reset the admin's input after a validation error.
+
 ### Security
 
 - Override `effect` to 3.22.6 (ReDoS advisory GHSA-7589-6fvf-x4pw in the version pinned by Prisma's CLI config loader).
+- Override nested `zod` (pinned to 4.1.11 by `@vercel/cli-config`) to the project's version (advisory GHSA-mrhx-c7xc-m3w5).
 
 ## [0.1.0] - 2026-12-05
 

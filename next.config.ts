@@ -10,6 +10,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: {
+    // Bank images are uploaded in batches; stay under Vercel's 4.5 MB request limit.
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   images: {
     // Only our gated image route may be optimised; no remote images.
     localPatterns: [{ pathname: "/api/images/**", search: "" }],

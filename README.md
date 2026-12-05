@@ -2,7 +2,7 @@
 
 A public, Arabic-first (RTL), mobile-first study site for the Palestinian driving theory exam (التؤوريا).
 
-> **Status:** v1 in progress. Milestones 1–5 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, guest practice by topic, sign-in with roles, guest-progress merge and rate limiting, the server-side mock exam, the mistakes review and progress dashboard, and search and the sign library. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
+> **Status:** v1 in progress. Milestones 1–5 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, guest practice by topic, sign-in with roles, guest-progress merge and rate limiting, the server-side mock exam, the mistakes review and progress dashboard, search and the sign library, and the admin area (bank import, question editor, bank settings, stats). Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
 
 ## Content policy: the platform ships with no exam content
 
@@ -88,6 +88,25 @@ Rules: no I/O, no framework imports, no `Math.random()` / `Date.now()` (ESLint e
 - `/exam/<id>/results`: score, pass mark, duration, and a review (wrong answers first, optional full list) with official explanations and the inferred-answer notice. If the bank stops being public, the score stays and the review is hidden.
 - Owners: signed-in user, or a guest identified by a random httpOnly cookie (only its SHA-256 hash is stored). Guest exams move to the account in the sign-in merge. Signed-in exams record attempts and progress (unanswered questions count as mistakes); guest results update the progress kept on the device.
 
+## Bank import (admin)
+
+1. **Extract locally** (never commit the output): put the PDF in `data/`, then
+   ```bash
+   pip install pymupdf pillow
+   npm run extract        # build/questions.json + build/img/*.webp
+   ```
+   The parser accepts both poppler line layouts (the "سؤال N" cell and the option labels may come first or last). Hand fixes that contain exam text live in the git-ignored `data/text_fixes.json`.
+2. **Sign in as an admin** (`npm run admin:grant -- <email>`), open **/admin/import**:
+   - choose `build/questions.json`, fill in title, year, source, category and answer-key method (`inferred_first_option` when the correct answer is always option أ), and optionally topic ranges, one per line: `1-171: اسم الموضوع`;
+   - **فحص الملف** validates everything with Zod and lists per-row errors; nothing is written;
+   - **إنشاء البنك** re-validates on the server and creates the bank **unverified and inactive**;
+   - upload the images (pick the whole `build/img` folder); only files the bank references are accepted, checked by content type (PNG/JPEG/WebP, ≤ 2 MB), sent in batches under the hosting request limit.
+3. **/admin/banks/&lt;id&gt;**: licence status, source, permission note (required before going public), answer-key method, active flag, mock-exam rules with their source and a "verified" flag, a missing-images check, and the question list (filter unverified, search).
+4. **/admin/questions/&lt;id&gt;**: fix text, options, images and option images, topic, correct answer, official explanation, and tick **answer verified** (learners stop seeing the inferred-answer notice for that question).
+5. **/admin**: banks, registered learners, submitted exams, answers per day, hardest questions.
+
+Images follow the licence: unverified banks keep them on local storage; when a bank becomes `permitted`/`official_public` and Blob is configured, its images are copied to Blob first (nothing changes if one is missing); when it goes back to unverified, the gate closes first, the images are copied back and deleted from Blob. Admins see images of any bank through `/api/admin/images/…` (admin only, never cached). On Vercel the local disk is not persistent, so import unverified banks on your own machine.
+
 ## Mistakes review and progress
 
 - `/mistakes`: rounds of up to 20 questions from the mistakes list, weakest first (`mistakeIds`). Two correct answers in a row take a question off the list. Answers are recorded with mode `mistakes`. Guests' lists come from `localStorage`; the questions themselves come from the licence-gated `loadReviewQuestions` Server Function (order kept, non-public questions dropped).
@@ -132,6 +151,7 @@ Validated with Zod at server start (`lib/env.ts`, called from `instrumentation.t
 | `AUTH_RESEND_KEY`      | for email sign-in in production | none | Resend API key for magic links |
 | `AUTH_EMAIL_FROM`      | no       | Resend onboarding sender | From address for magic links          |
 | `AUTH_RESEND_API_URL`  | no       | `https://api.resend.com` | Overridden by e2e tests (local mock)  |
+| `BLOB_READ_WRITE_TOKEN` | no      | none                    | Vercel Blob, only for images of public banks |
 
 ## Scripts
 
@@ -147,6 +167,7 @@ Validated with Zod at server start (`lib/env.ts`, called from `instrumentation.t
 | `npm run test:e2e`   | Playwright e2e (390px mobile + desktop)                               |
 | `npm run build`      | Production build                                                      |
 | `npm run check`      | lint + format check + typecheck + all Vitest tests + legacy tests + build |
+| `npm run test:scripts` | Python unit tests for the extractor parser (made-up lines)          |
 | `npm run extract`    | Run the PDF extractor locally into `build/` (git-ignored)             |
 
 Run `npm run check` before every commit.
