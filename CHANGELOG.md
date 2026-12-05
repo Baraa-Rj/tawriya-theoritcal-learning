@@ -4,7 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
+First public-platform release (not deployed to production: no licensed question bank yet).
+
 ### Added
+
+- Accessibility checks with axe-core (WCAG 2.0/2.1 A and AA) across public, practice, exam and signed-in pages; `robots.txt`, sitemap and site icon.
 
 - Next.js 16 (App Router) scaffold with strict TypeScript, Tailwind CSS 4, ESLint, Prettier, Vitest and Playwright.
 - Arabic RTL layout shell (`lang="ar" dir="rtl"`), self-hosted IBM Plex Sans Arabic, skip link, visible focus styles, Arabic 404 and error pages.
@@ -32,6 +38,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Font loaded in two weights (400, 700) instead of three: 144 KB → 94 KB.
 - The original single-file trainer UI, build script and tests moved to `legacy/`.
 - Topics are per-bank data instead of hardcoded number ranges; ranges are only used at import time.
 
@@ -50,3 +57,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - Personal offline trainer: PDF extractor scripts, study logic with unit tests, single-file Arabic RTL UI.
+
+[Unreleased]: https://github.com/Baraa-Rj/tawriya-theoritcal-learning/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Baraa-Rj/tawriya-theoritcal-learning/compare/v0.1.0...v1.0.0
+[0.1.0]: https://github.com/Baraa-Rj/tawriya-theoritcal-learning/releases/tag/v0.1.0

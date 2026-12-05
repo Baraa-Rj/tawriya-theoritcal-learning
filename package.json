@@ -1,6 +1,6 @@
 {
   "name": "tawriya-platform",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Public Arabic study site for the Palestinian driving theory exam (التؤوريا). Content-agnostic: question banks are imported by an admin.",
   "engines": {
