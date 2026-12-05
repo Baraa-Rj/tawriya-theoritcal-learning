@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. All text/background pairs below meet WCAG AA (4.5:1) or better:
+ * ink on paper ≈ 16:1, muted on paper ≈ 7:1, brand on paper ≈ 7.5:1, white on brand ≈ 7.7:1.
+ */
+@theme inline {
+  --font-sans: var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #fafaf9;
+  --color-surface: #ffffff;
+  --color-ink: #1c1917;
+  --color-muted: #57534e;
+  --color-line: #d6d3d1;
+  --color-brand: #065f46;
+  --color-brand-strong: #064e3b;
+  --color-brand-soft: #ecfdf5;
+  --color-focus: #1d4ed8;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  line-height: 1.7;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -11,6 +11,15 @@ __pycache__/
 *.pyc
 .DS_Store
 .env*
+!.env.example
 
 # Local Claude Code settings
 .claude/settings.local.json*
+
+# Next.js / test output
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
