@@ -24,6 +24,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Sign-in with Auth.js v5: Google and email magic links (Resend), database sessions, `learner`/`admin` roles, `admin:grant` script.
 - Guest-progress merge into the account after sign-in; signed-in practice stores attempts, progress and notes on the server.
 - Postgres-backed rate limiting for answer checks, sign-in requests and magic-link emails.
+- Mistakes review (rounds from the mistakes list, weakest first) and a progress dashboard (per-topic accuracy and coverage, mistakes count, last 10 exams, "ready for the exam?" after 3 passed mock exams in a row).
 - Server-side mock exam: generation with shuffled options, server deadline and atomic answer saving, server scoring, results review; guest exams via an httpOnly cookie and moved to the account on sign-in.
 
 ### Changed
