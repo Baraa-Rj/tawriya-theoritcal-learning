@@ -14,6 +14,7 @@ const row = (over: Partial<Question> = {}): Question => ({
   optionImages: null,
   answerVerified: false,
   officialExplanation: "شرح تجريبي",
+  searchText: "",
   createdAt: new Date(0),
   updatedAt: new Date(0),
   ...over,

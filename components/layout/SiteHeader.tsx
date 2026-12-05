@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/practice", label: "تدرّب" },
   { href: "/exam", label: "امتحان" },
   { href: "/mistakes", label: "الأخطاء" },
+  { href: "/signs", label: "الإشارات" },
   { href: "/progress", label: "تقدّمي" },
 ] as const;
 
@@ -19,7 +20,10 @@ export async function SiteHeader() {
         <Link href="/" className="order-1 text-lg font-bold whitespace-nowrap text-brand">
           {site.name}
         </Link>
-        <div className="order-2 whitespace-nowrap sm:order-3">
+        <div className="order-2 flex items-center gap-4 whitespace-nowrap sm:order-3">
+          <Link href="/search" className="font-medium hover:text-brand">
+            بحث
+          </Link>
           <UserMenu user={user} />
         </div>
         <nav aria-label="القائمة الرئيسية" className="order-3 w-full sm:order-2 sm:w-auto">

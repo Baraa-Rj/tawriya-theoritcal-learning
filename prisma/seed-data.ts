@@ -1,4 +1,5 @@
 import type { PrismaClient } from "../generated/prisma/client";
+import { questionSearchText } from "../lib/domain/arabic";
 import { toArabicDigits as ar } from "../lib/format";
 import type { StorageAdapter } from "../lib/storage/types";
 import { type FakeShape, fakeSignPng } from "./fake-images";
@@ -60,12 +61,15 @@ export async function seedFakeData(db: PrismaClient, storage: StorageAdapter): P
         const topic = topics[Math.floor(i / perTopic)];
         if (!topic) throw new Error("topic missing");
         const signCode = FAKE_SIGN_CODES[i];
+        const text = `سؤال تجريبي ${ar(n)}: نص مزيّف لأغراض التطوير فقط.`;
+        const options = [1, 2, 3, 4].map((k) => `نص خيار تجريبي ${ar(k)}`);
         return {
           bankId: bank.id,
           topicId: topic.id,
           number: n,
-          text: `سؤال تجريبي ${ar(n)}: نص مزيّف لأغراض التطوير فقط.`,
-          options: [1, 2, 3, 4].map((k) => `نص خيار تجريبي ${ar(k)}`),
+          text,
+          options,
+          searchText: questionSearchText({ text, options }),
           correctIndex: (n * 3) % 4,
           // Questions 1-5 show one fake sign each; question 6 uses fake signs as option images.
           images: n <= 5 && signCode ? [fakeSignKey(bank.id, signCode)] : [],

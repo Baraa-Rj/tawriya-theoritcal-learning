@@ -51,6 +51,10 @@ describe("fake seed", () => {
     expect(await getDb().question.count()).toBe(FAKE_QUESTION_COUNT);
   });
 
+  it("fills the normalised search text of every question", async () => {
+    expect(await getDb().question.count({ where: { searchText: "" } })).toBe(0);
+  });
+
   it("stores option images as 4 entries for the option-image question", async () => {
     const questions = await listPublicQuestions({});
     const withOptionImages = questions.filter((q) => q.optionImages !== null);
