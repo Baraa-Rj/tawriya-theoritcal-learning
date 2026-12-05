@@ -2,7 +2,9 @@
 
 A public, Arabic-first (RTL), mobile-first study site for the Palestinian driving theory exam (التؤوريا).
 
-> **Status:** v1 in progress. Milestones 1–5 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, guest practice by topic, sign-in with roles, guest-progress merge and rate limiting, the server-side mock exam, the mistakes review and progress dashboard, search and the sign library, and the admin area (bank import, question editor, bank settings, stats). Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
+> **Status: v1.0.0.** Guest practice by topic, server-side mock exams, mistakes review, progress dashboard, search and a sign library for learners; sign-in (Google, email magic link) with progress that follows you across devices; and an admin area to import, fix and verify question banks. See [CHANGELOG.md](CHANGELOG.md).
+>
+> **Not deployed to production.** The only question bank available today is a private driving school's PDF, imported locally as `unverified`, so it is never public. Production waits for a bank with a real permission or an official public source (see [Deployment](#deployment)).
 
 ## Content policy: the platform ships with no exam content
 
@@ -193,6 +195,24 @@ legacy/              the original single-file trainer (v0.1.0), kept as-is; its 
 
 - Root is `<html lang="ar" dir="rtl">`; the Arabic font (IBM Plex Sans Arabic) is self-hosted via `next/font`.
 - Use logical Tailwind utilities only: `ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`, `text-start`/`text-end`. ESLint fails on `ml-`, `pr-`, `left-`, `text-right`, etc.
+
+## Accessibility and performance
+
+- Arabic, `dir="rtl"`, logical CSS only (lint-enforced), self-hosted font (two weights), visible focus everywhere, skip link, keyboard answers (1–4, Enter), focus moved to each new question, live regions for feedback and timer milestones, no browser dialogs.
+- `e2e/a11y.spec.ts` runs **axe-core** (WCAG 2.0/2.1 A and AA) on every public page, the practice question and feedback, the mock exam, its confirmation and results, and the signed-in pages, at 390 px and on desktop.
+- Measured on the production build at 390 px (local): LCP ≈ 0.1–0.3 s, CLS 0, ≈ 260–305 KB transferred per page (≈ 143–186 KB JS, 94 KB fonts).
+- No third-party requests at all (tested), no analytics, no trackers.
+
+## Deployment
+
+Hosting target: **Vercel** (preview deployments per PR) + **Neon or Supabase Postgres** + **Vercel Blob**.
+
+1. Create the Postgres database and set `DATABASE_URL` (pooled connection) in Vercel; run `npm run db:deploy` against it.
+2. Set `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, Google OAuth (`AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`, redirect URI `<site>/api/auth/callback/google`), Resend (`AUTH_RESEND_KEY`, `AUTH_EMAIL_FROM` on a verified domain), and `BLOB_READ_WRITE_TOKEN`.
+3. Sign in once, then `npm run admin:grant -- <email>` with `DATABASE_URL` pointing at that database.
+4. Import a bank in **/admin/import** (locally for unverified banks: Vercel's disk is not persistent), review and verify answers, then set its licence and activate it.
+
+**Production rule:** do not deploy to production, and do not mark any bank `permitted` or `official_public`, until there is a written permission from the content owner or an official public source. Preview deployments are fine. Never run `npm run db:seed` against a production database (it refuses unless `ALLOW_FAKE_SEED=1`).
 
 ## Workflow
 
