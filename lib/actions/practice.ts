@@ -10,6 +10,8 @@ import { allow, clientIp } from "@/lib/rate-limit";
 const inputSchema = z.object({
   questionId: z.string().min(1).max(64),
   chosenIndex: z.number().int().min(0).max(3),
+  /** "mistakes" when answering in the mistakes review. */
+  mode: z.enum(["practice", "mistakes"]).default("practice"),
 });
 
 export type CheckAnswerResult =
@@ -43,7 +45,7 @@ export async function checkPracticeAnswer(input: unknown): Promise<CheckAnswerRe
       questionId: key.questionId,
       chosenIndex: parsed.data.chosenIndex,
       isCorrect,
-      mode: "practice",
+      mode: parsed.data.mode,
     });
   }
   return {

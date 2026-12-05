@@ -140,3 +140,21 @@ export async function listPublicSigns(bankId?: string): Promise<PublicSign[]> {
     orderBy: { code: "asc" },
   });
 }
+
+/** Which topic and bank each public question belongs to (for progress per topic). */
+export async function listPublicQuestionTopics(): Promise<{ id: string; bankId: string; topicId: string }[]> {
+  return getDb().question.findMany({
+    where: { bank: publicBankWhere() },
+    select: { id: true, bankId: true, topicId: true },
+    orderBy: [{ bankId: "asc" }, { number: "asc" }],
+  });
+}
+
+/** Ids of public banks whose answer key is inferred (learners see a notice). */
+export async function listInferredKeyBankIds(): Promise<string[]> {
+  const banks = await getDb().questionBank.findMany({
+    where: { ...publicBankWhere(), answerKeyMethod: "inferred_first_option" },
+    select: { id: true },
+  });
+  return banks.map((b) => b.id);
+}
