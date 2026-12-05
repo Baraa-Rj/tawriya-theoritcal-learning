@@ -2,7 +2,9 @@
 
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
+import { claimGuestExams } from "@/lib/data/exams";
 import { mergeGuestIntoAccount, saveUserNote } from "@/lib/data/progress";
+import { guestTokenHashFromCookie } from "@/lib/exam/owner";
 import { guestDataSchema, NOTE_MAX_LENGTH } from "@/lib/guest/schema";
 import { allow } from "@/lib/rate-limit";
 
@@ -13,7 +15,8 @@ const mergeInput = guestDataSchema.refine(
   "too many entries",
 );
 
-export type MergeResult = { ok: true; progress: number; notes: number } | { ok: false; error: string };
+export type MergeResult =
+  { ok: true; progress: number; notes: number; exams: number } | { ok: false; error: string };
 
 /** Moves the guest progress from this device into the signed-in account. */
 export async function mergeGuestProgress(input: unknown): Promise<MergeResult> {
@@ -23,7 +26,9 @@ export async function mergeGuestProgress(input: unknown): Promise<MergeResult> {
   if (!parsed.success) return { ok: false, error: "invalid_input" };
   if (!(await allow("accountWrite", user.id))) return { ok: false, error: "rate_limited" };
   const counts = await mergeGuestIntoAccount(user.id, parsed.data, NOTE_MAX_LENGTH);
-  return { ok: true, ...counts };
+  const tokenHash = await guestTokenHashFromCookie();
+  const exams = tokenHash ? await claimGuestExams(tokenHash, user.id) : 0;
+  return { ok: true, ...counts, exams };
 }
 
 const noteInput = z.object({

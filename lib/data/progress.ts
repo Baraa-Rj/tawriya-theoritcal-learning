@@ -49,11 +49,14 @@ export async function getUserNotes(
   return Object.fromEntries(rows.map((r) => [r.questionId, r.text]));
 }
 
-/** Stores an answer and updates the learner's progress (mistakes list included). */
+/**
+ * Stores an answer and updates the learner's progress (mistakes list included).
+ * `chosenIndex: null` (an unanswered exam question) updates progress as wrong without an attempt row.
+ */
 export async function recordUserAnswer(input: {
   userId: string;
   questionId: string;
-  chosenIndex: number;
+  chosenIndex: number | null;
   isCorrect: boolean;
   mode: AttemptMode;
   now?: Date;
@@ -61,16 +64,18 @@ export async function recordUserAnswer(input: {
   const now = input.now ?? new Date();
   if (!(await publicQuestionIds([input.questionId])).has(input.questionId)) return null;
   return getDb().$transaction(async (tx) => {
-    await tx.attempt.create({
-      data: {
-        userId: input.userId,
-        questionId: input.questionId,
-        chosenIndex: input.chosenIndex,
-        isCorrect: input.isCorrect,
-        mode: input.mode,
-        createdAt: now,
-      },
-    });
+    if (input.chosenIndex !== null) {
+      await tx.attempt.create({
+        data: {
+          userId: input.userId,
+          questionId: input.questionId,
+          chosenIndex: input.chosenIndex,
+          isCorrect: input.isCorrect,
+          mode: input.mode,
+          createdAt: now,
+        },
+      });
+    }
     const where = { userId_questionId: { userId: input.userId, questionId: input.questionId } };
     const existing = await tx.questionProgress.findUnique({ where });
     const next = recordAnswer(existing ? toRecord(existing) : undefined, input.isCorrect, now.getTime());
