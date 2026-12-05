@@ -5,7 +5,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]  # repo root (build/, dist/)
 APP = (ROOT / "dist" / "tawriya.html").as_uri()
 SHOTS = ROOT / "build" / "shots"
 SHOTS.mkdir(parents=True, exist_ok=True)

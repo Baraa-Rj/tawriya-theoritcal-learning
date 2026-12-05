@@ -1,12 +1,44 @@
 {
-  "name": "tawriya-trainer",
+  "name": "tawriya-platform",
   "version": "0.1.0",
   "private": true,
-  "description": "Personal offline study app for the Palestinian driving theory exam (private licence).",
+  "description": "Public Arabic study site for the Palestinian driving theory exam (التؤوريا). Content-agnostic: question banks are imported by an admin.",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:legacy": "node --test legacy/tests/domain.test.js",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run test:legacy && npm run build",
     "extract": "python3 scripts/extract_questions.py data/private.pdf build/questions.raw.json && python3 scripts/extract_images.py data/private.pdf build/questions.raw.json build/questions.json build/img",
-    "build": "npm run extract && python3 scripts/build.py build/questions.json build/img dist/tawriya.html",
-    "test": "node --test",
-    "e2e": "python3 tests/e2e_check.py"
+    "legacy:build": "npm run extract && python3 legacy/scripts/build.py build/questions.json build/img dist/tawriya.html"
+  },
+  "dependencies": {
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.0",
+    "eslint-config-prettier": "10.1.9",
+    "prettier": "3.10.2",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   }
 }

@@ -1,0 +1,11 @@
+.next/
+node_modules/
+legacy/
+data/
+build/
+dist/
+playwright-report/
+test-results/
+package-lock.json
+next-env.d.ts
+*.md

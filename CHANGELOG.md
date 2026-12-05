@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Next.js 16 (App Router) scaffold with strict TypeScript, Tailwind CSS 4, ESLint, Prettier, Vitest and Playwright.
+- Arabic RTL layout shell (`lang="ar" dir="rtl"`), self-hosted IBM Plex Sans Arabic, skip link, visible focus styles, Arabic 404 and error pages.
+- Lint rule that rejects physical-direction Tailwind classes (`ml-`, `pr-`, `text-left`, …).
+- Environment variables validated with Zod at server start.
+- GitHub Actions CI (`check` and `e2e` jobs) and Dependabot for npm and GitHub Actions.
+
+### Changed
+
+- The original single-file trainer UI, build script and tests moved to `legacy/`.
+
+## [0.1.0] - 2026-12-05
+
+### Added
+
+- Personal offline trainer: PDF extractor scripts, study logic with unit tests, single-file Arabic RTL UI.
