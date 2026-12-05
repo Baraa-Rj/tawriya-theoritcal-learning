@@ -15,7 +15,8 @@ import "./globals.css";
 // next/font downloads the font at build time and serves it from our own origin.
 const arabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700"],
+  // Two weights keep the font download small (font-medium falls back to 400).
+  weight: ["400", "700"],
   display: "swap",
   variable: "--font-arabic",
 });
