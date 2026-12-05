@@ -2,7 +2,7 @@
 
 A public, Arabic-first (RTL), mobile-first study site for the Palestinian driving theory exam (التؤوريا).
 
-> **Status:** v1 in progress. Milestones 1–5 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, guest practice by topic, sign-in with roles, guest-progress merge and rate limiting, the server-side mock exam, and the mistakes review and progress dashboard. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
+> **Status:** v1 in progress. Milestones 1–5 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, guest practice by topic, sign-in with roles, guest-progress merge and rate limiting, the server-side mock exam, the mistakes review and progress dashboard, and search and the sign library. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
 
 ## Content policy: the platform ships with no exam content
 
@@ -93,6 +93,13 @@ Rules: no I/O, no framework imports, no `Math.random()` / `Date.now()` (ESLint e
 - `/mistakes`: rounds of up to 20 questions from the mistakes list, weakest first (`mistakeIds`). Two correct answers in a row take a question off the list. Answers are recorded with mode `mistakes`. Guests' lists come from `localStorage`; the questions themselves come from the licence-gated `loadReviewQuestions` Server Function (order kept, non-public questions dropped).
 - `/progress`: per bank, questions answered, accuracy and mistakes count; per topic, coverage and accuracy; the last 10 mock exams; and **"ready for the exam?"** (`lib/domain/readiness.ts`): ready when the last 3 mock exams were all passed, with a note that mock-exam rules may not match the official exam. Progress only counts questions that are still public.
 - Header on phones: site name and account on the first row, then تدرّب · امتحان · الأخطاء · تقدّمي.
+
+## Search and sign library
+
+- `normalizeArabic` (`lib/domain/arabic.ts`) removes harakat, shadda, tanween and tatweel; unifies alef forms (أ إ آ ٱ → ا), ة → ه and ى → ي; maps Arabic-Indic digits to 0-9 and presentation forms to base letters.
+- Every question stores `searchText` (normalised text + options). **Every writer must set it** with `questionSearchText()` (seed, import, editor).
+- `/search?q=`: digits search question numbers and sign numbers (exact question number first); words must all match. Results list the options, and the answer is behind a "show answer" toggle (with the inferred-answer notice when relevant). Licence-gated like everything else.
+- `/signs`: grid of signs from public banks with their meaning (or "not stated in the source"), a filter by number or meaning, and a link to related questions.
 
 ## Sign-in, roles and rate limits
 
