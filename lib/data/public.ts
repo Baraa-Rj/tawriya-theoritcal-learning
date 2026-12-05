@@ -158,3 +158,12 @@ export async function listInferredKeyBankIds(): Promise<string[]> {
   });
   return banks.map((b) => b.id);
 }
+
+/** Where a public bank's images live, or null when the bank is not public (the image gate). */
+export async function publicBankImageStorage(bankId: string): Promise<"local" | "blob" | null> {
+  const bank = await getDb().questionBank.findFirst({
+    where: { id: bankId, ...publicBankWhere() },
+    select: { imageStorage: true },
+  });
+  return bank?.imageStorage ?? null;
+}

@@ -33,6 +33,8 @@ export const serverEnvSchema = envSchema
     /** Resend API key for magic-link emails. Without it, email sign-in only works in development. */
     AUTH_RESEND_KEY: optional,
     AUTH_EMAIL_FROM: z.string().min(3).default("مدرّب التؤوريا <onboarding@resend.dev>"),
+    /** Vercel Blob token. Only banks with a public licence ever store images there. */
+    BLOB_READ_WRITE_TOKEN: optional,
     /** Resend API base URL (e2e tests point this at a local mock). */
     AUTH_RESEND_API_URL: z.url().default("https://api.resend.com"),
   })
