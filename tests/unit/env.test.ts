@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseEnv } from "@/lib/env";
+import { parseEnv, parseServerEnv } from "@/lib/env";
 
 describe("parseEnv", () => {
   it("applies defaults when optional values are missing", () => {
@@ -21,5 +21,20 @@ describe("parseEnv", () => {
 
   it("rejects an unknown NODE_ENV", () => {
     expect(() => parseEnv({ NODE_ENV: "staging" })).toThrow(/NODE_ENV/);
+  });
+});
+
+describe("parseServerEnv", () => {
+  it("requires DATABASE_URL", () => {
+    expect(() => parseServerEnv({})).toThrow(/DATABASE_URL/);
+  });
+
+  it("rejects a non-Postgres DATABASE_URL", () => {
+    expect(() => parseServerEnv({ DATABASE_URL: "mysql://u:p@h/db" })).toThrow(/DATABASE_URL/);
+  });
+
+  it("accepts postgres and postgresql URLs", () => {
+    expect(parseServerEnv({ DATABASE_URL: "postgres://u:p@h:5432/db" }).DATABASE_URL).toMatch(/^postgres:/);
+    expect(parseServerEnv({ DATABASE_URL: "postgresql://u:p@h/db" }).DATABASE_URL).toMatch(/^postgresql:/);
   });
 });

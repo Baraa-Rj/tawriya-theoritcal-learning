@@ -11,6 +11,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - Lint rule that rejects physical-direction Tailwind classes (`ml-`, `pr-`, `text-left`, …).
 - Environment variables validated with Zod at server start.
 - GitHub Actions CI (`check` and `e2e` jobs) and Dependabot for npm and GitHub Actions.
+- Prisma 7 data model and first migration (with CHECK constraints), local Postgres via Docker Compose.
+- Licence-gated public data layer (`lib/data/public.ts`): only active `permitted` / `official_public` banks are served; public questions never carry the answer. Integration tests against Postgres.
+- ESLint rule: database access only through `lib/data/`.
+- Image storage interface with a local adapter; unverified banks always stay on local storage.
+- Fake seed data: 1 category, 1 permitted fake bank, 40 fake questions, 4 fake topics, 5 generated fake sign images.
 
 ### Changed
 

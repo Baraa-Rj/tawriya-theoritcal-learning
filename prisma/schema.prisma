@@ -1,0 +1,226 @@
+// Data model for the Tawriya platform.
+//
+// Licensing: a QuestionBank's content may only reach public routes when its
+// licenseStatus is `permitted` or `official_public` AND it is active. That
+// rule lives in lib/data/license.ts and every public query goes through it.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LicenseStatus {
+  unverified
+  permitted
+  official_public
+}
+
+enum AnswerKeyMethod {
+  explicit
+  inferred_first_option
+}
+
+enum Role {
+  learner
+  admin
+}
+
+enum AttemptMode {
+  practice
+  mistakes
+  exam
+}
+
+model LicenseCategory {
+  id     String         @id @default(cuid())
+  slug   String         @unique
+  nameAr String
+  banks  QuestionBank[]
+}
+
+model QuestionBank {
+  id              String          @id @default(cuid())
+  categoryId      String
+  year            Int
+  title           String
+  source          String
+  licenseStatus   LicenseStatus   @default(unverified)
+  permissionNote  String?
+  answerKeyMethod AnswerKeyMethod
+  // New banks start inactive; an admin activates them after review.
+  isActive        Boolean         @default(false)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  category     LicenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  topics       Topic[]
+  questions    Question[]
+  signs        Sign[]
+  examRules    ExamRules?
+  examSessions ExamSession[]
+
+  @@index([licenseStatus, isActive])
+  @@index([categoryId])
+}
+
+/// Mock-exam rules per bank. The defaults (30 / 26 / 40) are NOT verified
+/// against an official source; `source` and `verified` record provenance.
+model ExamRules {
+  bankId        String  @id
+  questionCount Int     @default(30)
+  passMark      Int     @default(26)
+  minutes       Int     @default(40)
+  source        String?
+  verified      Boolean @default(false)
+
+  bank QuestionBank @relation(fields: [bankId], references: [id], onDelete: Cascade)
+}
+
+model Topic {
+  id     String @id @default(cuid())
+  bankId String
+  slug   String
+  nameAr String
+  order  Int
+
+  bank      QuestionBank @relation(fields: [bankId], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@unique([bankId, slug])
+  @@index([bankId, order])
+}
+
+model Question {
+  id                  String   @id @default(cuid())
+  bankId              String
+  topicId             String
+  /// Question number inside its bank.
+  number              Int
+  text                String
+  /// Exactly 4 options (enforced by a CHECK constraint).
+  options             String[]
+  /// Index into `options` (0-3). Never sent to the client before an answer is submitted.
+  correctIndex        Int
+  /// Storage keys of images shown with the question.
+  images              String[] @default([])
+  /// 4 entries, each a storage key or null (Prisma lists cannot hold nulls).
+  optionImages        Json?
+  answerVerified      Boolean  @default(false)
+  officialExplanation String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  bank     QuestionBank       @relation(fields: [bankId], references: [id], onDelete: Cascade)
+  topic    Topic              @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  attempts Attempt[]
+  progress QuestionProgress[]
+  notes    Note[]
+
+  @@unique([bankId, number])
+  @@index([topicId])
+}
+
+model Sign {
+  id       String  @id @default(cuid())
+  bankId   String
+  /// Sign number as printed in the bank (kept as text, e.g. "101").
+  code     String
+  imageKey String
+  /// Meaning as given by the bank; null when the bank does not state it.
+  meaningAr String?
+
+  bank QuestionBank @relation(fields: [bankId], references: [id], onDelete: Cascade)
+
+  @@unique([bankId, code])
+}
+
+/// Auth.js Account / Session / VerificationToken tables are added with sign-in.
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  role          Role      @default(learner)
+  createdAt     DateTime  @default(now())
+
+  attempts     Attempt[]
+  progress     QuestionProgress[]
+  examSessions ExamSession[]
+  notes        Note[]
+}
+
+model Attempt {
+  id          String      @id @default(cuid())
+  userId      String
+  questionId  String
+  chosenIndex Int
+  isCorrect   Boolean
+  mode        AttemptMode
+  createdAt   DateTime    @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([questionId])
+  @@index([createdAt])
+}
+
+model QuestionProgress {
+  userId     String
+  questionId String
+  seen       Int      @default(0)
+  right      Int      @default(0)
+  streak     Int      @default(0)
+  inMistakes Boolean  @default(false)
+  lastSeenAt DateTime
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, questionId])
+  @@index([userId, inMistakes])
+}
+
+/// A server-generated mock exam. Owned by a user or, for guests, by an opaque
+/// token stored in an httpOnly cookie.
+model ExamSession {
+  id            String    @id @default(cuid())
+  userId        String?
+  guestToken    String?
+  bankId        String
+  /// [{ questionId, order: [4 original option indexes in display order] }]
+  items         Json
+  /// { [questionId]: chosen original option index }
+  answers       Json      @default("{}")
+  questionCount Int
+  passMark      Int
+  startedAt     DateTime  @default(now())
+  deadline      DateTime
+  submittedAt   DateTime?
+  score         Int?
+  passed        Boolean?
+
+  user User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bank QuestionBank @relation(fields: [bankId], references: [id], onDelete: Cascade)
+
+  @@index([userId, submittedAt])
+  @@index([guestToken])
+}
+
+model Note {
+  userId     String
+  questionId String
+  text       String
+  updatedAt  DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, questionId])
+}

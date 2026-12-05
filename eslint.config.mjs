@@ -15,6 +15,7 @@ export default defineConfig([
   {
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       "@typescript-eslint/consistent-type-imports": "error",
       "no-restricted-syntax": [
         "error",
@@ -30,6 +31,32 @@ export default defineConfig([
     },
   },
   {
+    // All database access goes through lib/data/ (where the licence gate lives).
+    ignores: ["lib/data/**", "prisma/**", "tests/integration/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/generated/prisma/*", "**/generated/prisma/*"],
+              allowTypeImports: true,
+              message: "Database access goes through lib/data/ (licence gate). Type-only imports are fine.",
+            },
+            {
+              group: ["@prisma/*", "pg"],
+              message: "Database access goes through lib/data/ (licence gate).",
+            },
+            {
+              group: ["@/lib/data/db", "**/lib/data/db"],
+              message: "Use the gated functions in lib/data/ (e.g. lib/data/public.ts), not the raw client.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Keep components small: business logic belongs in lib/.
     files: ["app/**/*.tsx", "components/**/*.tsx"],
     rules: {
@@ -38,6 +65,7 @@ export default defineConfig([
   },
   globalIgnores([
     ".next/**",
+    "generated/**",
     "out/**",
     "build/**",
     "dist/**",
