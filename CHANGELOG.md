@@ -21,6 +21,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - Landing page with licence categories and each bank's mock-exam settings (marked unverified when they are).
 - Guest practice by topic: rounds of 20, keyboard answers (1–4, Enter), instant server-checked feedback, option images, inferred-answer notice, own notes in `localStorage`.
 - Licence-gated image route (`/api/images/banks/<bankId>/…`).
+- Sign-in with Auth.js v5: Google and email magic links (Resend), database sessions, `learner`/`admin` roles, `admin:grant` script.
+- Guest-progress merge into the account after sign-in; signed-in practice stores attempts, progress and notes on the server.
+- Postgres-backed rate limiting for answer checks, sign-in requests and magic-link emails.
 
 ### Changed
 

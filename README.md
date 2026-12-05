@@ -2,7 +2,7 @@
 
 A public, Arabic-first (RTL), mobile-first study site for the Palestinian driving theory exam (التؤوريا).
 
-> **Status:** v1 in progress. Milestones 1–4 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, and guest practice by topic. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
+> **Status:** v1 in progress. Milestones 1–5 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, guest practice by topic, and sign-in with roles, guest-progress merge and rate limiting. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
 
 ## Content policy: the platform ships with no exam content
 
@@ -79,6 +79,16 @@ Rules: no I/O, no framework imports, no `Math.random()` / `Date.now()` (ESLint e
 - Banks with an inferred answer key show a notice on the topic list and under every answer not yet verified.
 - Guest progress and notes live in `localStorage` (`tawriya:guest:v1`), validated with Zod on load; invalid data is moved aside to `tawriya:guest:v1:corrupt`, never silently overwritten.
 
+## Sign-in, roles and rate limits
+
+- **Auth.js v5** (`next-auth@5.0.0-beta.32`, the App Router release line, still published as beta) with the Prisma adapter and database sessions (30 days).
+- **Google** sign-in when `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` are set. **Email magic links** via Resend when `AUTH_RESEND_KEY` is set; in development without a key, the link is printed to the server log. Production never logs links.
+- Roles: `learner` (default) and `admin`. Grant admin with `npm run admin:grant -- <email>` after that person has signed in once. `requireAdmin()` returns 404 for everyone else, so admin pages are not discoverable.
+- **Guest merge:** after sign-in, if this device has guest progress, a banner offers to move it into the account (counts add up; the most recent answer decides streak/mistakes; different notes are both kept). Only questions from public banks are merged.
+- Signed-in practice records attempts and progress on the server, and notes are saved to the account.
+- **Rate limits** (Postgres, fixed window): answer checks 120/min per user or IP; Auth.js POSTs and sign-in actions 30 per 15 min per IP; magic-link emails 5 per 15 min per address; account writes 120/min per user. The client IP comes from `X-Forwarded-For` as set by Vercel; behind another proxy, make sure it overwrites that header.
+- e2e tests sign in through the real email code path: `AUTH_RESEND_API_URL` points at a local mock (`e2e/mock-resend.mjs`).
+
 ## Image storage
 
 Images sit behind `lib/storage` (`StorageAdapter`). `storageKindFor()` keeps images of **unverified banks on local storage** (`LOCAL_STORAGE_DIR`, git-ignored) in every environment, because Blob URLs are reachable by anyone with the link. Only `permitted` / `official_public` banks may use Vercel Blob (adapter added with the admin import).
@@ -95,6 +105,11 @@ Validated with Zod at server start (`lib/env.ts`, called from `instrumentation.t
 | `DATABASE_URL`         | yes (server) | none            | Postgres connection string             |
 | `TEST_DATABASE_URL`    | for tests | none                   | Integration-test database; name must end in `_test` |
 | `LOCAL_STORAGE_DIR`    | no       | `data/storage`          | Local image storage root               |
+| `AUTH_SECRET`          | yes (server) | none            | Auth.js secret (`openssl rand -base64 32`) |
+| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | no | none       | Google sign-in (both or neither)       |
+| `AUTH_RESEND_KEY`      | for email sign-in in production | none | Resend API key for magic links |
+| `AUTH_EMAIL_FROM`      | no       | Resend onboarding sender | From address for magic links          |
+| `AUTH_RESEND_API_URL`  | no       | `https://api.resend.com` | Overridden by e2e tests (local mock)  |
 
 ## Scripts
 
@@ -106,6 +121,7 @@ Validated with Zod at server start (`lib/env.ts`, called from `instrumentation.t
 | `npm test`           | Vitest: unit + integration (needs `TEST_DATABASE_URL`)                |
 | `npm run test:unit`  | Unit tests only (no database)                                         |
 | `npm run db:*`       | `up`, `migrate`, `deploy`, `seed`, `reset`                            |
+| `npm run admin:grant -- <email> [--revoke]` | Make a signed-in user an admin (or revoke)    |
 | `npm run test:e2e`   | Playwright e2e (390px mobile + desktop)                               |
 | `npm run build`      | Production build                                                      |
 | `npm run check`      | lint + format check + typecheck + all Vitest tests + legacy tests + build |
