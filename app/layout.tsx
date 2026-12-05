@@ -6,6 +6,8 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { getCurrentUser } from "@/lib/auth/session";
+import { countGuestExams } from "@/lib/data/exams";
+import { guestTokenHashFromCookie } from "@/lib/exam/owner";
 import { getEnv } from "@/lib/env";
 import { site } from "@/lib/site";
 import "./globals.css";
@@ -32,6 +34,8 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
+  const guestHash = user ? await guestTokenHashFromCookie() : null;
+  const guestExams = guestHash ? await countGuestExams(guestHash) : 0;
   return (
     <html lang="ar" dir="rtl" className={arabic.variable}>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
@@ -42,7 +46,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           tabIndex={-1}
           className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 focus:outline-none"
         >
-          {user ? <GuestMergeLoader /> : null}
+          {user ? <GuestMergeLoader guestExams={guestExams} /> : null}
           {children}
         </main>
         <SiteFooter />

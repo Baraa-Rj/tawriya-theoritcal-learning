@@ -2,7 +2,7 @@
 
 A public, Arabic-first (RTL), mobile-first study site for the Palestinian driving theory exam (التؤوريا).
 
-> **Status:** v1 in progress. Milestones 1–5 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, guest practice by topic, and sign-in with roles, guest-progress merge and rate limiting. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
+> **Status:** v1 in progress. Milestones 1–5 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, study logic in TypeScript, guest practice by topic, sign-in with roles, guest-progress merge and rate limiting, and the server-side mock exam. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
 
 ## Content policy: the platform ships with no exam content
 
@@ -79,6 +79,15 @@ Rules: no I/O, no framework imports, no `Math.random()` / `Date.now()` (ESLint e
 - Banks with an inferred answer key show a notice on the topic list and under every answer not yet verified.
 - Guest progress and notes live in `localStorage` (`tawriya:guest:v1`), validated with Zod on load; invalid data is moved aside to `tawriya:guest:v1:corrupt`, never silently overwritten.
 
+## Mock exam (server-side)
+
+- `/exam` → **start** (Server Function): the server picks the questions and shuffles every question's options (`lib/domain/exam.ts`), and stores them with the deadline in `ExamSession`. Rules come from the bank's `ExamRules` (defaults 30/26/40, marked unverified).
+- `/exam/<id>`: the browser gets the questions with options **already in display order** and no answer key. It answers by display position; the server maps the position back to the original option.
+- Answers are saved with one atomic update that also checks the owner, that the exam is open, and the deadline (+5 s grace). The timer uses server time; when it reaches zero the client submits, and the server auto-submits on the next visit anyway.
+- **Submit** claims the session and reads its final answers in one statement, then scores in the same transaction, so a double submit or a late answer can't change the score.
+- `/exam/<id>/results`: score, pass mark, duration, and a review (wrong answers first, optional full list) with official explanations and the inferred-answer notice. If the bank stops being public, the score stays and the review is hidden.
+- Owners: signed-in user, or a guest identified by a random httpOnly cookie (only its SHA-256 hash is stored). Guest exams move to the account in the sign-in merge. Signed-in exams record attempts and progress (unanswered questions count as mistakes); guest results update the progress kept on the device.
+
 ## Sign-in, roles and rate limits
 
 - **Auth.js v5** (`next-auth@5.0.0-beta.32`, the App Router release line, still published as beta) with the Prisma adapter and database sessions (30 days).
@@ -86,7 +95,7 @@ Rules: no I/O, no framework imports, no `Math.random()` / `Date.now()` (ESLint e
 - Roles: `learner` (default) and `admin`. Grant admin with `npm run admin:grant -- <email>` after that person has signed in once. `requireAdmin()` returns 404 for everyone else, so admin pages are not discoverable.
 - **Guest merge:** after sign-in, if this device has guest progress, a banner offers to move it into the account (counts add up; the most recent answer decides streak/mistakes; different notes are both kept). Only questions from public banks are merged.
 - Signed-in practice records attempts and progress on the server, and notes are saved to the account.
-- **Rate limits** (Postgres, fixed window): answer checks 120/min per user or IP; Auth.js POSTs and sign-in actions 30 per 15 min per IP; magic-link emails 5 per 15 min per address; account writes 120/min per user. The client IP comes from `X-Forwarded-For` as set by Vercel; behind another proxy, make sure it overwrites that header.
+- **Rate limits** (Postgres, fixed window): answer checks 120/min per user or IP; Auth.js POSTs and sign-in actions 30 per 15 min per IP; magic-link emails 5 per 15 min per address; account writes 120/min per user; mock-exam starts 30/hour and answer saves 300/min per user or guest. The client IP comes from `X-Forwarded-For` as set by Vercel; behind another proxy, make sure it overwrites that header.
 - e2e tests sign in through the real email code path: `AUTH_RESEND_API_URL` points at a local mock (`e2e/mock-resend.mjs`).
 
 ## Image storage
