@@ -111,6 +111,8 @@ model Question {
   optionImages        Json?
   answerVerified      Boolean  @default(false)
   officialExplanation String?
+  /// Normalised text + options (lib/domain/arabic.ts), kept in step by every writer.
+  searchText          String   @default("")
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 

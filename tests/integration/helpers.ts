@@ -1,5 +1,6 @@
 import type { LicenseStatus } from "@/generated/prisma/enums";
 import { getDb } from "@/lib/data/db";
+import { questionSearchText } from "@/lib/domain/arabic";
 import { assertTestDatabaseUrl } from "./test-db";
 
 /** Empties every table (except Prisma's migration log) in the test database. */
@@ -44,13 +45,16 @@ export async function createFakeBank(opts: {
   });
   const questionIds: string[] = [];
   for (let q = 1; q <= (opts.questions ?? 3); q++) {
+    const text = `سؤال تجريبي ${q}`;
+    const options = ["خيار أ", "خيار ب", "خيار ج", "خيار د"];
     const row = await db.question.create({
       data: {
         bankId: bank.id,
         topicId: topic.id,
         number: q,
-        text: `سؤال تجريبي ${q}`,
-        options: ["خيار أ", "خيار ب", "خيار ج", "خيار د"],
+        text,
+        options,
+        searchText: questionSearchText({ text, options }),
         correctIndex: q % 4,
         officialExplanation: "شرح تجريبي",
       },
