@@ -2,7 +2,7 @@
 
 A public, Arabic-first (RTL), mobile-first study site for the Palestinian driving theory exam (التؤوريا).
 
-> **Status:** v1 in progress. Milestones 1–2 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer and fake seed data. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
+> **Status:** v1 in progress. Milestones 1–3 are in place: scaffold, tooling, CI, RTL layout shell, data model, licence-gated data layer, fake seed data, and the study logic in TypeScript. Features land milestone by milestone; see [CHANGELOG.md](CHANGELOG.md).
 
 ## Content policy: the platform ships with no exam content
 
@@ -59,6 +59,18 @@ All database access goes through `lib/data/`. Public routes may only use `lib/da
 - ESLint blocks runtime imports of the Prisma client, `pg` and `lib/data/db` outside `lib/data/`, `prisma/` and the integration tests.
 - `tests/integration/license-gate.test.ts` builds every licence status × active combination against a real Postgres and checks each public function. Weakening the filter makes those tests fail.
 
+## Study logic (`lib/domain`)
+
+Ported from the trainer's `domain.js` with the same behaviour, now typed:
+
+- `rng.ts`: seedable Mulberry32 RNG and shuffle. Randomness is always injected.
+- `exam.ts`: `presentQuestion` (shuffled options, "جميع الإجابات صحيحة" kept last), `buildExam`, `scoreExam`, pass-mark cap, default rules (30/26/40, unverified).
+- `progress.ts`: `recordAnswer` (a wrong answer enters the mistakes list; 2 correct in a row graduates), `mistakeIds` (weakest first), `accuracy`.
+- `practice.ts`: rounds of 20, unseen questions first, then weakest.
+- `topics.ts`: question-number ranges → topic (used at import), per-topic stats.
+
+Rules: no I/O, no framework imports, no `Math.random()` / `Date.now()` (ESLint enforces this). `npm test` fails if coverage of `lib/domain` drops below 100%.
+
 ## Image storage
 
 Images sit behind `lib/storage` (`StorageAdapter`). `storageKindFor()` keeps images of **unverified banks on local storage** (`LOCAL_STORAGE_DIR`, git-ignored) in every environment, because Blob URLs are reachable by anyone with the link. Only `permitted` / `official_public` banks may use Vercel Blob (adapter added with the admin import).
@@ -98,13 +110,14 @@ app/                 Next.js App Router pages (Arabic, dir="rtl")
 components/          small presentational components (≤150 lines, no business logic)
 lib/data/            ALL database access; licence gate (license.ts) and public read API (public.ts)
 lib/storage/         image storage interface, local adapter, licence-based storage policy
-lib/                 env validation, site config, formatting; later: domain/ (pure logic)
+lib/domain/          pure study logic (exam generation, scoring, mistakes, practice rounds, topic stats); 100% covered
+lib/                 env validation, site config, formatting
 prisma/              schema, migrations, fake seed
 tests/unit/          Vitest, no database
 tests/integration/   Vitest against Postgres (licence gate, seed)
 e2e/                 Playwright
 scripts/             PDF → JSON + images extractor (run locally; output never committed)
-legacy/              the original single-file trainer (v0.1.0); its domain logic is ported in Milestone 3
+legacy/              the original single-file trainer (v0.1.0), kept as-is; its logic now lives in lib/domain/
 ```
 
 ### RTL conventions

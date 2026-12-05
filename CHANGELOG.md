@@ -16,10 +16,16 @@ All notable changes to this project are documented here. The format follows [Kee
 - ESLint rule: database access only through `lib/data/`.
 - Image storage interface with a local adapter; unverified banks always stay on local storage.
 - Fake seed data: 1 category, 1 permitted fake bank, 40 fake questions, 4 fake topics, 5 generated fake sign images.
+- Study logic ported to TypeScript (`lib/domain`): exam generation and scoring, mistakes review, practice rounds (unseen first, then weakest), topic stats. 100% test coverage enforced; ESLint keeps the layer pure.
 
 ### Changed
 
 - The original single-file trainer UI, build script and tests moved to `legacy/`.
+- Topics are per-bank data instead of hardcoded number ranges; ranges are only used at import time.
+
+### Security
+
+- Override `effect` to 3.22.6 (ReDoS advisory GHSA-7589-6fvf-x4pw in the version pinned by Prisma's CLI config loader).
 
 ## [0.1.0] - 2026-12-05
 
