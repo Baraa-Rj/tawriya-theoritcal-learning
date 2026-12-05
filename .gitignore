@@ -1,5 +1,5 @@
 # Third-party exam content and anything derived from it: never commit
-data/
+/data/
 build/
 dist/
 *.pdf
@@ -23,3 +23,6 @@ next-env.d.ts
 *.tsbuildinfo
 playwright-report/
 test-results/
+
+# Generated Prisma client
+generated/
