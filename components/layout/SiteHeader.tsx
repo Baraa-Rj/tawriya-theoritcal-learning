@@ -12,10 +12,15 @@ export async function SiteHeader() {
           {site.name}
         </Link>
         <nav aria-label="القائمة الرئيسية">
-          <ul className="flex items-center gap-4">
+          <ul className="flex items-center gap-3 sm:gap-4">
             <li>
               <Link href="/practice" className="font-medium hover:text-brand">
                 تدرّب
+              </Link>
+            </li>
+            <li>
+              <Link href="/exam" className="font-medium hover:text-brand">
+                امتحان
               </Link>
             </li>
             <li>

@@ -7,16 +7,16 @@ import { GUEST_STORAGE_KEY, loadGuestData } from "@/lib/guest/store";
 
 const DISMISSED_KEY = `${GUEST_STORAGE_KEY}:merge-dismissed`;
 
-function pendingGuestData() {
+function pendingGuestData(guestExams: number) {
   const data = loadGuestData();
-  const count = Object.keys(data.progress).length + Object.keys(data.notes).length;
+  const count = Object.keys(data.progress).length + Object.keys(data.notes).length + guestExams;
   return count > 0 && localStorage.getItem(DISMISSED_KEY) !== "1" ? data : null;
 }
 
-/** After sign-in: offer to move progress kept on this device into the account. */
-export function GuestMergeBanner() {
+/** After sign-in: offer to move progress (and guest mock exams) from this device into the account. */
+export function GuestMergeBanner({ guestExams }: { guestExams: number }) {
   const router = useRouter();
-  const [data] = useState(pendingGuestData);
+  const [data] = useState(() => pendingGuestData(guestExams));
   const [status, setStatus] = useState<"offer" | "working" | "done" | "error" | "hidden">(
     data ? "offer" : "hidden",
   );
