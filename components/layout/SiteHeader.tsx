@@ -8,7 +8,15 @@ export function SiteHeader() {
         <Link href="/" className="text-lg font-bold text-brand">
           {site.name}
         </Link>
-        <nav aria-label="القائمة الرئيسية" />
+        <nav aria-label="القائمة الرئيسية">
+          <ul className="flex gap-4">
+            <li>
+              <Link href="/practice" className="font-medium hover:text-brand">
+                تدرّب
+              </Link>
+            </li>
+          </ul>
+        </nav>
       </div>
     </header>
   );

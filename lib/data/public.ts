@@ -72,6 +72,16 @@ export async function getPublicBank(bankId: string): Promise<PublicBank | null> 
   return bank ? toPublicBank(bank) : null;
 }
 
+/** True when the bank exists and its content may be public. */
+export async function isPublicBankId(bankId: string): Promise<boolean> {
+  return (await getDb().questionBank.count({ where: { id: bankId, ...publicBankWhere() } })) > 0;
+}
+
+export async function getPublicTopic(bankId: string, topicId: string): Promise<PublicTopic | null> {
+  const topics = await listPublicTopics(bankId);
+  return topics.find((t) => t.id === topicId) ?? null;
+}
+
 export async function listPublicTopics(bankId: string): Promise<PublicTopic[]> {
   const topics = await getDb().topic.findMany({
     where: { bankId, bank: publicBankWhere() },

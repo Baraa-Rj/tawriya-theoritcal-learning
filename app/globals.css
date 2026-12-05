@@ -15,6 +15,13 @@
   --color-brand-strong: #064e3b;
   --color-brand-soft: #ecfdf5;
   --color-focus: #1d4ed8;
+  /* Feedback: each text colour is ≥ 5.5:1 on its soft background. */
+  --color-ok: #047857;
+  --color-ok-soft: #ecfdf5;
+  --color-bad: #b91c1c;
+  --color-bad-soft: #fef2f2;
+  --color-warn: #92400e;
+  --color-warn-soft: #fffbeb;
 }
 
 html {

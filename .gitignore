@@ -29,3 +29,6 @@ generated/
 
 # Test coverage
 coverage/
+
+# Written by `next dev` (Next.js agent notes); not project documentation
+AGENTS.md
