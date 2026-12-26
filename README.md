@@ -1,6 +1,32 @@
 # Tawriya Platform · مدرّب التؤوريا
 
-A public, Arabic-first (RTL), mobile-first study site for the Palestinian driving theory exam (التؤوريا).
+**A free, Arabic-first study site for the Palestinian driving theory exam (التؤوريا). Practice by topic, sit a timed mock exam, and review only what you got wrong. No sign-up needed.**
+
+[![CI](https://github.com/Baraa-Rj/tawriya-theoritcal-learning/actions/workflows/ci.yml/badge.svg)](https://github.com/Baraa-Rj/tawriya-theoritcal-learning/actions/workflows/ci.yml)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma%207-4169E1?logo=postgresql&logoColor=white)
+![Direction: right to left](https://img.shields.io/badge/layout-right--to--left-0a5c45)
+
+| Home | Mock exam | Results and review | Sign library |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/m4-home.png" width="200" alt="Home page in Arabic with a Start practising button and how practice works"> | <img src="docs/screenshots/m6-exam.png" width="200" alt="Mock exam question with four options, a countdown and a grid of 30 question numbers"> | <img src="docs/screenshots/m6-results.png" width="200" alt="Result page showing the score, the pass mark and a review of wrong answers"> | <img src="docs/screenshots/m8-signs.png" width="200" alt="Grid of placeholder signs with numbers, meanings and links to related questions"> |
+
+<sub>Development screenshots. All questions and signs shown are placeholders.</sub>
+
+**For learners**
+
+- Rounds of 20 questions that start with what you haven't seen, then what you get wrong most
+- Mock exams timed and scored on the server
+- A mistakes list: a question leaves it after two correct answers in a row
+- Progress stays on your device, or follows you if you sign in
+
+**For developers**
+
+- **Answers never reach the browser early.** Pages get questions without the answer key, and exams are scored on the server from the learner's saved choices.
+- **A licence gate on every public query.** Content without permission can't be served, and integration tests against a real PostgreSQL prove it.
+- **Tested end to end:** 100% coverage enforced on the study logic, Playwright at phone and desktop size, and axe accessibility checks on every public page
+- **Right-to-left done properly:** a lint rule rejects any left/right CSS class
 
 > **Status: v1.0.0.** Guest practice by topic, server-side mock exams, mistakes review, progress dashboard, search and a sign library for learners; sign-in (Google, email magic link) with progress that follows you across devices; and an admin area to import, fix and verify question banks. See [CHANGELOG.md](CHANGELOG.md).
 >
