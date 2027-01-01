@@ -12,27 +12,46 @@ import { getDb } from "./db";
  * EVERY caller must check the admin role first (see lib/actions/admin.ts).
  */
 
+type Tx = Parameters<Parameters<ReturnType<typeof getDb>["$transaction"]>[0]>[0];
+type BankMeta = Omit<ImportMeta, "topicRanges">;
+
+/** The category (created if new) and the bank row, always unverified, inactive and on local storage. */
+async function createBankRecord(tx: Tx, meta: BankMeta) {
+  const category = await tx.licenseCategory.upsert({
+    where: { slug: meta.categorySlug },
+    update: {},
+    create: { slug: meta.categorySlug, nameAr: meta.categoryNameAr },
+  });
+  return tx.questionBank.create({
+    data: {
+      categoryId: category.id,
+      year: meta.year,
+      title: meta.title,
+      source: meta.source,
+      permissionNote: meta.permissionNote || null,
+      answerKeyMethod: meta.answerKeyMethod,
+      licenseStatus: "unverified",
+      isActive: false,
+      imageStorage: "local",
+    },
+  });
+}
+
+/** Creates an empty bank with the given topics, for questions added by hand. */
+export async function createEmptyBank(meta: BankMeta, topics: string[]): Promise<string> {
+  return getDb().$transaction(async (tx) => {
+    const bank = await createBankRecord(tx, meta);
+    await tx.topic.createMany({
+      data: topics.map((nameAr, i) => ({ bankId: bank.id, slug: `topic-${i + 1}`, nameAr, order: i + 1 })),
+    });
+    return bank.id;
+  });
+}
+
 /** Creates the bank (always unverified and inactive), its topics and questions. */
 export async function createBankFromImport(plan: ImportPlan, meta: ImportMeta): Promise<string> {
   return getDb().$transaction(async (tx) => {
-    const category = await tx.licenseCategory.upsert({
-      where: { slug: meta.categorySlug },
-      update: {},
-      create: { slug: meta.categorySlug, nameAr: meta.categoryNameAr },
-    });
-    const bank = await tx.questionBank.create({
-      data: {
-        categoryId: category.id,
-        year: meta.year,
-        title: meta.title,
-        source: meta.source,
-        permissionNote: meta.permissionNote || null,
-        answerKeyMethod: meta.answerKeyMethod,
-        licenseStatus: "unverified",
-        isActive: false,
-        imageStorage: "local",
-      },
-    });
+    const bank = await createBankRecord(tx, meta);
     const topicIds: Record<string, string> = {};
     for (const t of plan.topics) {
       topicIds[t.slug] = (await tx.topic.create({ data: { bankId: bank.id, ...t } })).id;

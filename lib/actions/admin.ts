@@ -2,10 +2,13 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isAdmin } from "@/lib/admin/auth";
+import { newBankSchema } from "@/lib/admin/bank-schema";
 import {
   createBankFromImport,
+  createEmptyBank,
   storeBankImages,
   type UploadOutcome,
   updateBankSettings,
@@ -138,6 +141,17 @@ const settingsSchema = z
     message: "اكتب ملاحظة الإذن أو المصدر الرسمي قبل جعل البنك عاماً",
     path: ["permissionNote"],
   });
+
+/** Creates an empty bank (unverified, inactive) and opens it. */
+export async function createBank(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  if (!(await isAdmin())) return { error: "غير مسموح" };
+  const parsed = newBankSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues.map((i) => i.message).join("، ") };
+  const { topics, ...meta } = parsed.data;
+  const bankId = await createEmptyBank(meta, topics);
+  revalidatePath("/admin");
+  redirect(`/admin/banks/${bankId}`);
+}
 
 export interface SettingsState {
   ok?: boolean;

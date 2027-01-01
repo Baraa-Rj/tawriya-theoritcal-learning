@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { batchFiles } from "@/lib/admin/batch";
+import { newBankSchema } from "@/lib/admin/bank-schema";
 import { blankQuestion, questionEditProblem } from "@/lib/admin/question-schema";
 import { MAX_IMAGE_BYTES, sniffImageType } from "@/lib/storage/sniff";
 import { fakeSignPng } from "@/prisma/fake-images";
@@ -45,5 +46,24 @@ describe("question form schema", () => {
     expect(questionEditProblem({ ...filled, topicId: "" })).toBe("اختر الموضوع");
     expect(questionEditProblem(null)).toBeTruthy();
     expect(questionEditProblem(filled)).toBeNull();
+  });
+});
+
+describe("new bank schema", () => {
+  const base = {
+    title: "بنك تجريبي",
+    year: "2026",
+    source: "مكتوب يدوياً",
+    categorySlug: "private",
+    categoryNameAr: "خصوصي",
+    answerKeyMethod: "explicit",
+  };
+  it("turns topic lines into unique names", () => {
+    const parsed = newBankSchema.parse({ ...base, topics: " موضوع أ \n\nموضوع ب\nموضوع أ\n" });
+    expect(parsed).toMatchObject({ year: 2026, permissionNote: "", topics: ["موضوع أ", "موضوع ب"] });
+  });
+  it("needs at least one topic", () => {
+    const res = newBankSchema.safeParse({ ...base, topics: "\n \n" });
+    expect(res.success ? null : res.error.issues[0]?.message).toBe("اكتب موضوعاً واحداً على الأقل");
   });
 });
